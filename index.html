@@ -1,0 +1,2026 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Graphique 3.0</title>
+<script src="https://unpkg.com/lightweight-charts@5.3.0/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+  :root{--bg:#000000;--panel:#1a1a1a;--line:#2a2a2a;--txt:#d1d4dc;--mute:#787b86;--acc:#2962ff;--up:#26a69a;--dn:#ef5350}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ubuntu,sans-serif;overflow:hidden}
+  #app{display:grid;grid-template-rows:42px 1fr;height:100%}
+  header{display:flex;align-items:center;gap:4px;padding:0 8px;border-bottom:1px solid var(--line);white-space:nowrap;overflow-x:auto;scrollbar-width:thin}
+  header .sep{flex:none;width:1px;height:22px;background:var(--line);margin:0 4px}
+  input,select,button{font:inherit;color:var(--txt)}
+  #sym{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:5px 8px;width:140px;text-transform:uppercase;font-weight:600;flex:none}
+  #sym:focus{outline:none;border-color:var(--acc)}
+  .btn{background:transparent;border:0;border-radius:4px;padding:5px 7px;cursor:pointer;color:var(--txt);flex:none}
+  .btn:hover{background:var(--panel)}
+  .btn.on{color:#fff;background:var(--acc)}
+  #ivs{display:flex;gap:1px;flex:none}
+  #status{margin-left:auto;color:var(--mute);font-size:12px;padding-left:10px;flex:none}
+  #status.live::before{content:"● ";color:var(--up)}
+  #status.err{color:var(--dn)}
+  #main{display:grid;grid-template-columns:46px 1fr 330px;min-height:0}
+  #tools{border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:6px 0;gap:2px;overflow-y:auto}
+  #tools .t{width:36px;height:34px;display:grid;place-items:center;border-radius:4px;border:0;background:transparent;cursor:pointer;color:var(--txt);font-size:12px;font-weight:600;flex:none}
+  #tools .t:hover{background:var(--panel)}
+  #tools .t.on{background:var(--acc);color:#fff}
+  #tools .t svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  #tools hr{width:26px;border:0;border-top:1px solid var(--line);margin:4px 0;flex:none}
+  #color{width:28px;height:28px;border:0;padding:0;background:none;cursor:pointer;flex:none}
+  #wrap{position:relative;min-width:0;min-height:0}
+  #chart{position:absolute;inset:0}
+  #chart.hov *{cursor:move!important}
+  #chart.hovpt *{cursor:grab!important}
+  #chart.rs-ns *{cursor:ns-resize!important}
+  #chart.rs-ew *{cursor:ew-resize!important}
+  #chart.rs-nesw *{cursor:nesw-resize!important}
+  #chart.rs-nwse *{cursor:nwse-resize!important}
+  #chart.grabbing *{cursor:grabbing!important}
+  #chart.place *{cursor:crosshair!important}
+  #overlay{position:absolute;left:0;top:0;pointer-events:none;z-index:3}
+  #legend{position:absolute;left:10px;top:6px;z-index:4;pointer-events:none;font-size:13px;line-height:1.5;text-shadow:0 0 4px #000}
+  #legend .s{font-weight:600;font-size:15px;margin-right:8px}
+  #legend .k{color:var(--mute);margin-left:8px}
+  #watch{border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+  #watch h3{margin:0;padding:10px 12px;font-size:13px;font-weight:600;border-bottom:1px solid var(--line);display:flex;justify-content:space-between}
+  #wl{overflow-y:auto;flex:1}
+  .row{display:grid;grid-template-columns:minmax(70px,1fr) auto auto 12px;gap:8px;padding:7px 10px 7px 12px;cursor:pointer;align-items:center;font-variant-numeric:tabular-nums;font-size:12.5px;white-space:nowrap}
+  .row:hover{background:var(--panel)}
+  .row.cur{background:#2a2e3990}
+  .row .n{font-weight:600;overflow:hidden;text-overflow:ellipsis}
+  .row .x{color:var(--mute);visibility:hidden;text-align:center}
+  .row:hover .x{visibility:visible}
+  .row .x:hover{color:var(--dn)}
+  .up{color:var(--up)}.dn{color:var(--dn)}
+  #addw{display:flex;gap:4px;padding:8px;border-top:1px solid var(--line)}
+  #addw input{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:5px 8px;text-transform:uppercase}
+  #help{padding:8px 12px;border-top:1px solid var(--line);color:var(--mute);font-size:11.5px;line-height:1.6}
+  kbd{background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:0 4px;font-size:11px}
+  #tools,#wl,header,#help{scrollbar-width:none}
+  #tools::-webkit-scrollbar,#wl::-webkit-scrollbar,header::-webkit-scrollbar{display:none}
+  .tabs{display:flex;border-bottom:1px solid var(--line)}
+  .tabs button{flex:1;background:none;border:0;border-bottom:2px solid transparent;padding:10px 2px;cursor:pointer;color:var(--mute);font:inherit;font-size:12.5px;font-weight:600}
+  .tabs button.on{color:var(--txt);border-bottom-color:var(--acc)}
+  .pane{display:none;flex:1;min-height:0;flex-direction:column;overflow-y:auto;scrollbar-width:none}
+  .pane.on{display:flex}
+  .sec{padding:10px 12px 4px;color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+  .frm{padding:4px 12px 8px;display:flex;flex-direction:column;gap:6px}
+  .frm select,.frm input[type=text]{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 8px;width:100%}
+  .frm .r{display:flex;gap:6px}
+  .bigbtn{background:var(--acc);color:#fff;border:0;border-radius:4px;padding:7px;cursor:pointer;font-weight:600}
+  .bigbtn.alt{background:var(--panel);color:var(--txt);border:1px solid var(--line)}
+  .tip{padding:0 12px 8px;color:var(--mute);font-size:11.5px;line-height:1.5}
+  .al{display:grid;grid-template-columns:18px 1fr 14px;gap:8px;padding:7px 12px;border-top:1px solid #151515;align-items:start;font-size:12px;line-height:1.4}
+  .al .x{color:var(--mute);cursor:pointer;text-align:center}.al .x:hover{color:var(--dn)}
+  .al.off{opacity:.45}
+  .lg{padding:5px 12px;font-size:11.5px;color:#b2b5be;border-top:1px solid #111;line-height:1.4}
+  .lg b{color:var(--mute);font-weight:400;margin-right:6px}
+  table.mtf{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+  table.mtf th{color:var(--mute);font-weight:400;font-size:11px;text-align:left;padding:6px 6px;border-bottom:1px solid var(--line)}
+  table.mtf td{padding:7px 6px;border-bottom:1px solid #151515;white-space:nowrap}
+  table.mtf tr{cursor:pointer}table.mtf tbody tr:hover{background:var(--panel)}
+  table.mtf tr.cur td:first-child{color:#fff;font-weight:700}
+  .pill{display:inline-block;padding:1px 6px;border-radius:3px;font-size:11px;font-weight:600}
+  .g{color:#00e676}.r{color:#ff5252}.m{color:var(--mute)}
+  .gbg{background:rgba(0,230,118,.15);color:#00e676}.rbg{background:rgba(255,82,82,.15);color:#ff5252}.mbg{background:#1a1a1a;color:var(--mute)}
+  #cd{position:absolute;right:10px;top:8px;z-index:4;pointer-events:none;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums;background:rgba(0,0,0,.6);padding:2px 6px;border-radius:3px}
+  #rp{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);z-index:6;display:none;align-items:center;gap:4px;background:#111;border:1px solid var(--line);border-radius:8px;padding:5px 8px;box-shadow:0 4px 20px rgba(0,0,0,.6)}
+  #rp.on{display:flex}
+  #rp button,#rp select{background:transparent;border:0;color:var(--txt);cursor:pointer;padding:5px 8px;border-radius:4px;font:inherit}
+  #rp button:hover{background:var(--panel)}
+  #rp select{background:var(--panel)}
+  #rp .d{color:var(--mute);font-size:12px;padding:0 6px;font-variant-numeric:tabular-nums}
+  #tab-ia{overflow:hidden}
+  #aiMsgs{flex:1;overflow-y:auto;padding:8px 0;scrollbar-width:thin}
+  .msg{margin:6px 10px;padding:8px 10px;border-radius:8px;font-size:12.8px;line-height:1.5;word-wrap:break-word}
+  .msg.u{background:#132045;margin-left:40px}
+  .msg.a{background:#111;border:1px solid #1f1f1f}
+  .msg.t{background:none;color:var(--mute);font-size:11.5px;padding:0 10px;margin:2px 10px}
+  .msg.e{background:rgba(255,82,82,.1);color:#ff8a80}
+  .msg b{color:#fff}
+  .msg ul{margin:4px 0;padding-left:18px}
+  .msg h4{margin:8px 0 2px;font-size:13px;color:#fff}
+  .dots::after{content:'…';animation:dd 1s infinite}
+  @keyframes dd{0%{opacity:.2}50%{opacity:1}100%{opacity:.2}}
+  #aiChips{display:flex;flex-wrap:wrap;gap:4px;padding:6px 10px 0}
+  #aiChips button{background:var(--panel);border:1px solid var(--line);color:#b2b5be;border-radius:12px;padding:3px 9px;font-size:11.5px;cursor:pointer}
+  #aiChips button:hover{border-color:var(--acc);color:#fff}
+  #aiForm{display:flex;gap:6px;padding:8px 10px;border-top:1px solid var(--line);align-items:flex-end}
+  #aiIn{flex:1;resize:none;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:7px 9px;color:var(--txt);font:inherit;font-size:12.8px;max-height:120px}
+  #aiIn:focus{outline:none;border-color:var(--acc)}
+  #aiSetup .frm input{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 8px;width:100%}
+  #toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);padding:8px 14px;border-radius:6px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:10}
+  #toast.show{opacity:1}
+  #toast.big{font-size:14px;border-color:var(--acc);padding:12px 18px}
+  #wrap{touch-action:none}
+  #panelBtn{display:none}
+  #panelClose{display:none}
+  /* ===== Téléphone / petit écran ===== */
+  @media (max-width:900px){
+    #app{grid-template-rows:44px 1fr 54px}
+    header{gap:2px;padding:0 4px}
+    #sym{width:104px;font-size:13px;padding:5px 6px}
+    .btn{padding:6px 7px}
+    #status,#ocStat{display:none}
+    #panelBtn{display:block;position:sticky;right:0;background:var(--acc);color:#fff;border-radius:4px;margin-left:auto;font-size:15px}
+    #main{grid-template-columns:1fr}
+    #tools{position:fixed;left:0;right:0;bottom:0;height:54px;flex-direction:row;border-right:0;border-top:1px solid var(--line);background:#0b0b0b;padding:0 6px;gap:2px;overflow-x:auto;overflow-y:hidden;z-index:15}
+    #tools .t{width:42px;height:42px}
+    #tools hr{width:1px;height:28px;border:0;border-left:1px solid var(--line);margin:0 4px}
+    #legend{font-size:11.5px;right:6px;line-height:1.35}
+    #legend .s{font-size:13px;display:block}
+    #cd{top:auto;bottom:34px;right:6px;font-size:11px}
+    #watch{display:none}
+    body.panel #watch{display:flex;position:fixed;left:0;right:0;top:44px;bottom:0;z-index:30;background:#000;border-left:0}
+    body.panel #panelClose{display:block;position:absolute;right:8px;top:6px;z-index:2;background:var(--panel);border:1px solid var(--line);color:var(--txt);border-radius:16px;width:32px;height:32px;font-size:16px}
+    .tabs button{font-size:13px;padding:12px 2px}
+    body.panel .tabs{padding-right:44px}
+    .row{padding:11px 12px;font-size:14px}
+    #rp{bottom:62px}
+    #toast{bottom:64px;width:calc(100% - 24px);text-align:center}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <input id="sym" list="pairs" spellcheck="false" title="Paire Binance (SHIBUSDT), ratio (BTCUSDT/SHIBUSDT) ou TOTAL/SHIB — Entrée pour charger">
+    <datalist id="pairs"></datalist>
+    <div class="sep"></div>
+    <div id="ivs"></div>
+    <div class="sep"></div>
+    <button class="btn" data-ind="wt">WT_CROSS_LB</button>
+    <button class="btn" data-ind="rsi">RSI</button>
+    <button class="btn" data-ind="srsi">Stoch RSI</button>
+    <div class="sep"></div>
+    <button class="btn" id="divBtn" title="Divergences RSI détectées automatiquement">Divergences</button>
+    <button class="btn" id="rpBtn" title="Replay : rejoue le marché bougie par bougie">Replay</button>
+    <div class="sep"></div>
+    <button class="btn" id="log" title="Échelle logarithmique">Log</button>
+    <button class="btn" id="shot" title="Capture PNG">Capture</button>
+    <button class="btn" id="panelBtn" title="Suivi, Multi-UT, Alertes, IA, Plus">☰</button>
+    <span id="ocStat" style="color:#ffb74d;font-size:12px;margin-left:auto;padding-left:10px;flex:none"></span>
+    <span id="status" style="margin-left:10px">Chargement…</span>
+  </header>
+  <div id="main">
+    <div id="tools"></div>
+    <div id="wrap">
+      <div id="chart"></div>
+      <canvas id="overlay"></canvas>
+      <div id="legend"></div>
+      <div id="cd"></div>
+      <div id="rp">
+        <button id="rpBack" title="Bougie précédente (Maj+←)">⏮</button>
+        <button id="rpPlay" title="Lecture / pause (Espace)">▶</button>
+        <button id="rpFwd" title="Bougie suivante (Maj+→)">⏭</button>
+        <select id="rpSpeed" title="Vitesse"><option value="1000">1×</option><option value="400" selected>3×</option><option value="150">7×</option><option value="50">20×</option></select>
+        <span class="d" id="rpDate"></span>
+        <button id="rpExit" title="Quitter le replay">✕</button>
+      </div>
+    </div>
+    <aside id="watch">
+      <button id="panelClose" title="Fermer">✕</button>
+      <div class="tabs"><button data-tab="suivi" class="on">Suivi</button><button data-tab="mtf">Multi-UT</button><button data-tab="alertes">Alertes</button><button data-tab="ia">✦ IA</button><button data-tab="plus">Plus</button></div>
+      <div class="pane on" id="tab-suivi">
+        <div id="wl"></div>
+        <form id="addw"><input id="addSym" placeholder="Ajouter (ex. PEPEUSDT)" spellcheck="false"><button class="btn" type="submit">+</button></form>
+      </div>
+      <div class="pane" id="tab-mtf">
+        <div class="sec" id="mtfTitle">Toutes les unités de temps</div>
+        <table class="mtf"><thead><tr><th>UT</th><th>RSI</th><th>Stoch</th><th>WT</th><th>Biais</th></tr></thead><tbody id="mtfBody"></tbody></table>
+        <div class="tip" style="margin-top:10px">Valeurs de la bougie en cours, mises à jour chaque minute. <b>WT</b> : sens du dernier croisement et nombre de bougies depuis. <b>Biais</b> : synthèse des trois indicateurs. Clique sur une ligne pour ouvrir cette unité de temps.</div>
+      </div>
+      <div class="pane" id="tab-alertes">
+        <div class="sec">Nouvelle alerte · <span id="alSym"></span></div>
+        <div class="frm">
+          <select id="alType"><option value="price">Niveau de prix</option><option value="ind">Signal d'indicateur</option></select>
+          <div class="r" id="alPriceRow"><select id="alOp" style="width:52%"><option value="cross">croise</option><option value="above">passe au-dessus de</option><option value="below">passe sous</option></select><input type="text" id="alLevel" placeholder="niveau" style="width:48%"></div>
+          <div id="alIndRow" style="display:none;flex-direction:column;gap:6px"><select id="alCond"></select><select id="alIv"></select></div>
+          <label style="display:flex;gap:6px;align-items:center;color:var(--mute);font-size:12px"><input type="checkbox" id="alOnce" checked> Une seule fois (sinon à chaque déclenchement)</label>
+          <button class="bigbtn" id="alAdd">Créer l'alerte</button>
+        </div>
+        <div class="tip">Pour une alerte sur une droite : sélectionne-la puis clique sur la cloche 🔔 de la barre d'outils (ou touche <kbd>A</kbd>). Les alertes tournent tant que cette page est ouverte, même en arrière-plan.</div>
+        <div class="sec">Alertes actives</div>
+        <div id="alList"></div>
+        <div class="sec">Historique</div>
+        <div id="alLog"></div>
+      </div>
+      <div class="pane" id="tab-ia">
+        <div id="aiSetup" style="display:none">
+          <div class="sec">Copilote IA · configuration</div>
+          <div class="tip">Colle ta clé API Anthropic (créée sur console.anthropic.com → API Keys). Elle reste dans ce navigateur, sur ton PC, et n'est jamais incluse dans les sauvegardes.</div>
+          <div class="frm">
+            <input type="password" id="aiKey" placeholder="sk-ant-…" autocomplete="off">
+            <select id="aiModel"><option value="claude-sonnet-5-5">Claude Sonnet 5.5 · rapide, quelques centimes</option><option value="claude-opus-5-5">Claude Opus 5.5 · plus fin, ~2× plus cher</option></select>
+            <button class="bigbtn" id="aiSave">Enregistrer</button>
+          </div>
+        </div>
+        <div id="aiChat" style="display:none;flex:1;min-height:0;flex-direction:column">
+          <div id="aiMsgs"></div>
+          <div id="aiChips">
+            <button data-q="Où en sont mes droites par rapport au prix ?">Mes droites</button>
+            <button data-q="Quelle est la confluence entre les unités de temps en ce moment ?">Confluence UT</button>
+            <button data-q="Trace la ligne de tendance qui relie les deux derniers creux majeurs en 1J.">Tendance creux 1J</button>
+            <button data-q="Crée une alerte sur le prochain croisement WT en survente en 4h.">Alerte WT 4h</button>
+            <button id="aiReset" title="Nouvelle conversation">↺</button>
+            <button id="aiCfg" title="Clé et modèle">⚙</button>
+          </div>
+          <form id="aiForm"><textarea id="aiIn" rows="2" placeholder="Question ou ordre… (Entrée pour envoyer)"></textarea><button class="bigbtn" type="submit" title="Envoyer">➤</button></form>
+          <div class="frm" style="padding-top:0"><button class="bigbtn" id="aiAnalyze">✦ Analyser le graphique</button></div>
+        </div>
+      </div>
+      <div class="pane" id="tab-plus">
+        <div class="sec">Sauvegarde</div>
+        <div class="frm">
+          <button class="bigbtn" id="bkExp">Exporter droites, alertes et réglages</button>
+          <button class="bigbtn alt" id="bkImpBtn">Restaurer une sauvegarde</button>
+          <input type="file" id="bkImp" accept=".json" hidden>
+        </div>
+        <div class="sec">Historique SHIB 2020-2021 depuis la blockchain</div>
+        <div class="tip">Avant mai 2021, SHIB ne s'échangeait que sur Uniswap. L'outil relit une fois tous les échanges SHIB/ETH sur la blockchain Ethereum pour reconstruire de vraies bougies dans toutes les unités de temps (1h et plus), puis les garde dans ce navigateur.</div>
+        <div class="frm">
+          <div id="ocInfo" class="tip" style="padding:0">—</div>
+          <button class="bigbtn" id="ocBtn">Lancer la reconstruction</button>
+          <input type="text" id="ocRpc" placeholder="Adresse RPC Ethereum perso (facultatif)" spellcheck="false">
+        </div>
+        <div class="sec">Historique ancien (avant Binance)</div>
+        <div class="tip">Binance ne cote SHIB que depuis mai 2021, et plus aucune source gratuite ne donne plus d'un an d'historique. Pour avoir 2020 : sur coingecko.com, page Shiba Inu → onglet <b>Données historiques</b> → téléchargement CSV, puis importe le fichier ici. Une seule fois : il reste enregistré.</div>
+        <div class="frm">
+          <div class="r"><input type="text" id="hiCoin" value="SHIB" style="width:30%;text-transform:uppercase" title="Code de la crypto"><button class="bigbtn" id="hiBtn" style="flex:1">Importer un CSV d'historique</button></div>
+          <input type="file" id="hiFile" accept=".csv,.txt" hidden>
+          <div id="hiList" class="tip" style="padding:0"></div>
+        </div>
+        <div class="tip">Tes tracés sont stockés dans ce navigateur. Exporte de temps en temps : c'est ce fichier qui te permet de tout retrouver sur un autre PC ou après un nettoyage de Chrome.</div>
+        <div class="sec">Raccourcis</div>
+        <div id="help">
+          <kbd>Alt+T</kbd> tendance · <kbd>Alt+E</kbd> étendue · <kbd>Alt+Y</kbd> rayon<br>
+          <kbd>Alt+H</kbd> horizontale · <kbd>Alt+J</kbd> rayon horiz. · <kbd>Alt+V</kbd> verticale<br>
+          <kbd>Alt+R</kbd> rectangle · <kbd>Alt+F</kbd> Fibo · <kbd>Alt+M</kbd> mesure · <kbd>Alt+B</kbd> motif de barres<br>
+          <kbd>A</kbd> alerte sur le tracé sélectionné · <kbd>Suppr</kbd> efface · <kbd>Ctrl+Z</kbd> annule · <kbd>Échap</kbd> curseur<br>
+          Replay : <kbd>Maj+→</kbd> / <kbd>Maj+←</kbd> bougie suivante / précédente · <kbd>Espace</kbd> lecture<br>
+          Double-clic sur l'échelle des prix : plein écran du prix.<br>
+          Clic droit sur un tracé = supprimer.
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+(() => {
+const LWC = window.LightweightCharts;
+const REST = 'https://data-api.binance.vision/api/v3';
+const WSS = 'wss://data-stream.binance.vision/stream?streams=';
+const CG = 'https://api.coingecko.com/api/v3';
+const TZ = -new Date().getTimezoneOffset() * 60;
+const IVS = [['1m',60],['3m',180],['5m',300],['15m',900],['30m',1800],['1h',3600],['2h',7200],['4h',14400],['6h',21600],['8h',28800],['12h',43200],['1d',86400],['3d',259200],['1w',604800],['1M',2629800]];
+const IVLBL = { '1d':'1J', '3d':'3J', '1w':'1S', '1M':'1M' };
+const IV = Object.fromEntries(IVS);
+const PAIRS = ['SHIBUSDT','TOTAL/SHIBUSD','TOTAL/SHIB','SHIBUSDC','BTCUSDT/SHIBUSDT','SHIBBTC','BTCUSDT','ETHUSDT','DOGEUSDT','PEPEUSDT','SOLUSDT'];
+const $ = s => document.querySelector(s);
+
+const LS = {
+  get(k, d){ try{ const v = localStorage.getItem('tvbis:'+k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem('tvbis:'+k, JSON.stringify(v)); }catch(e){} }
+};
+const state = {
+  symbol: LS.get('symbol', 'SHIBUSDT'),
+  interval: LS.get('interval', '4h'),
+  ind: LS.get('ind2', { rsi:true, srsi:true, wt:true }),
+  log: LS.get('log2', true),
+};
+const shift = () => (IV[state.interval] >= 86400 ? 0 : TZ);
+
+// ---------- TOTAL / SHIB synthétique ----------
+// TOTAL ≈ k × Σ(prix × offre en circulation) des 10 plus grosses cryptos non stables + stablecoins (USDT+USDC),
+// k calé pour que le total colle à la capitalisation totale du marché actuelle (CoinGecko).
+const CAPS = [['BTCUSDT','bitcoin',19.95e6],['ETHUSDT','ethereum',120.7e6],['XRPUSDT','ripple',60e9],['BNBUSDT','binancecoin',139e6],['SOLUSDT','solana',545e6],['DOGEUSDT','dogecoin',151e9],['ADAUSDT','cardano',36.5e9],['TRXUSDT','tron',94.8e9],['LINKUSDT','chainlink',680e6],['AVAXUSDT','avalanche-2',425e6]];
+let calib = LS.get('calib', null);
+async function getCalib(){
+  if(calib && calib.ok && Date.now() - calib.at < 6 * 3600e3) return calib;
+  try{
+    const ids = [...CAPS.map(c => c[1]), 'shiba-inu', 'tether', 'usd-coin'].join(',');
+    const [m, gl] = await Promise.all([
+      fetch(`${CG}/coins/markets?vs_currency=usd&ids=${ids}`).then(r => { if(!r.ok) throw 0; return r.json(); }),
+      fetch(`${CG}/global`).then(r => { if(!r.ok) throw 0; return r.json(); }),
+    ]);
+    const by = Object.fromEntries(m.map(x => [x.id, x]));
+    const sup = {}; let volCap = 0;
+    for(const [s, id, f] of CAPS){ const x = by[id]; sup[s] = (x && x.circulating_supply) || f; volCap += (x && x.market_cap) || 0; }
+    const S = ((by.tether || {}).market_cap || 0) + ((by['usd-coin'] || {}).market_cap || 0);
+    const total = gl.data.total_market_cap.usd;
+    calib = { sup, shib: (by['shiba-inu'] || {}).circulating_supply || 589.2e12, k: (total - S) / volCap, S, at: Date.now(), ok: true };
+  }catch(e){
+    if(!calib) calib = { sup: Object.fromEntries(CAPS.map(c => [c[0], c[2]])), shib: 589.2e12, k: 1.12, S: 2.7e11, at: 0, ok: false };
+  }
+  LS.set('calib', calib); return calib;
+}
+
+// ---------- sources (paire simple, ratio A/B, TOTAL/SHIB) ----------
+function makeSource(spec){
+  spec = String(spec).toUpperCase().replace(/[^A-Z0-9/]/g, '');
+  const totalOf = v => { const c = calib; let t = c.S; for(let i = 0; i < CAPS.length; i++) t += c.k * v[i] * c.sup[CAPS[i][0]]; return t; };
+  const tLegs = [...CAPS.map(c => c[0]), 'SHIBUSDT'], tOpt = j => j > 0 && j < CAPS.length; // BTC et SHIB obligatoires, les autres comptent 0 avant leur cotation
+  if(/^TOTAL\/SHIBUSDT?$/.test(spec))
+    return { id:'TOTAL/SHIBUSD', label:'TOTAL / SHIBUSD', legs: tLegs, calib: true, opt: tOpt, comb: v => totalOf(v) / v[CAPS.length] };
+  if(spec === 'TOTAL/SHIB' || spec === 'TOTAL/CRYPTOCAPSHIB')
+    return { id:'TOTAL/SHIB', label:'TOTAL / SHIB · capitalisation', legs: tLegs, calib: true, opt: tOpt, comb: v => totalOf(v) / (v[CAPS.length] * calib.shib) };
+  if(spec.includes('/')){ const [a, b] = spec.split('/'); return { id: spec, label: `${a} / ${b}`, legs: [a, b], comb: v => v[0] / v[1] }; }
+  return { id: spec, label: spec + ' · Binance', legs: [spec], comb: v => v[0], plain: true };
+}
+function combine(src, row){
+  if(src.plain) return row[0];
+  const f = k => src.comb(row.map(b => b[k]));
+  const o = f('open'), c = f('close'), hh = f('high'), ll = f('low');
+  return { time: row[0].time, open: o, close: c, high: Math.max(o, c, hh, ll), low: Math.min(o, c, hh, ll), volume: 0, daily: row.some(b => b.daily) || undefined };
+}
+function merge(src, arrs){
+  if(src.plain) return arrs[0];
+  const maps = arrs.slice(1).map(a => new Map(a.map(b => [b.time, b])));
+  const out = [];
+  for(const b0 of arrs[0]){
+    const row = [b0]; let ok = true;
+    for(let j = 0; j < maps.length; j++){
+      const b = maps[j].get(b0.time);
+      if(b) row.push(b);
+      else if(src.opt && src.opt(j + 1)) row.push({ time: b0.time, open: 0, high: 0, low: 0, close: 0, volume: 0 });
+      else { ok = false; break; }
+    }
+    if(ok) out.push(combine(src, row));
+  }
+  return out;
+}
+
+// ---------- chart ----------
+const chartEl = $('#chart');
+const chart = LWC.createChart(chartEl, {
+  autoSize: true,
+  layout: { background: { type: 'solid', color: '#000000' }, textColor: '#d1d4dc', fontSize: 12, panes: { separatorColor: '#2a2a2a', separatorHoverColor: 'rgba(41,98,255,.35)', enableResize: true } },
+  grid: { vertLines: { color: 'rgba(255,255,255,0.08)' }, horzLines: { color: 'rgba(255,255,255,0.08)' } },
+  crosshair: { mode: LWC.CrosshairMode.Normal },
+  leftPriceScale: { visible: true, borderColor: '#2a2a2a', minimumWidth: 96 },
+  rightPriceScale: { visible: false },
+  timeScale: { borderColor: '#2a2a2a', timeVisible: true, secondsVisible: false, rightOffset: 12, minBarSpacing: 0.02 },
+  localization: { locale: 'fr-FR' },
+});
+const candle = chart.addSeries(LWC.CandlestickSeries, { priceScaleId:'left', upColor:'#089981', downColor:'#f23645', borderVisible:false, wickUpColor:'#089981', wickDownColor:'#f23645' });
+const vol = chart.addSeries(LWC.HistogramSeries, { priceScaleId:'vol', priceFormat:{type:'volume'}, lastValueVisible:false, priceLineVisible:false });
+chart.priceScale('vol').applyOptions({ scaleMargins: { top: 0.84, bottom: 0 } });
+const volPt = b => ({ time: b.time, value: b.volume, color: b.close >= b.open ? 'rgba(8,153,129,.4)' : 'rgba(242,54,69,.4)' });
+// Échelle log « maison » : on trace log10(prix) sur une échelle normale.
+// L'échelle log de la librairie ajoute une constante cachée (~0,000000001 sur SHIB) qui écrasait les prix de 2020.
+const T = v => state.log ? (v > 0 ? Math.log10(v) : NaN) : v;
+const U = v => v == null ? null : state.log ? Math.pow(10, v) : v;
+const tb = b => (b.open === undefined || !state.log) ? b : (b.low > 0 ? { time: b.time, open: T(b.open), high: T(b.high), low: T(b.low), close: T(b.close) } : { time: b.time });
+const mainSer = {
+  priceToCoordinate: v => { const t = T(v); return isFinite(t) ? candle.priceToCoordinate(t) : null; },
+  coordinateToPrice: y => U(candle.coordinateToPrice(y)),
+};
+function applyLog(){
+  for(let i = 0; i < chart.panes().length; i++) chart.priceScale('left', i).applyOptions({ mode: LWC.PriceScaleMode.Normal });
+  $('#log').classList.toggle('on', state.log);
+}
+$('#log').onclick = () => {
+  state.log = !state.log; LS.set('log2', state.log); applyLog();
+  if(bars.length){ const r = chart.timeScale().getVisibleLogicalRange(); applyAll(); if(r) chart.timeScale().setVisibleLogicalRange(r); }
+  chart.priceScale('left', 0).applyOptions({ autoScale: true });
+};
+
+let precision = 2;
+const fmtBig = (v, prec) => { const a = Math.abs(v);
+  return a >= 1e12 ? fmtP(v / 1e12, 2) + ' T' : a >= 1e9 ? fmtP(v / 1e9, 2) + ' Md' : a >= 1e6 ? fmtP(v / 1e6, 2) + ' M' : fmtP(v, prec); };
+let big = false;
+// Affichage à 4 chiffres significatifs, quelle que soit la taille du nombre (0,00002274 comme 0,000000001234)
+function fmtSig(v){
+  if(v == null || !isFinite(v)) return '—';
+  if(v <= 0) return v === 0 ? '0' : ''; // l'échelle log affiche parfois un repère négatif parasite
+  const a = Math.abs(v);
+  const dec = a >= 1000 ? 2 : Math.min(16, Math.max(2, 3 - Math.floor(Math.log10(a))));
+  return Number(v).toLocaleString('fr-FR', { minimumFractionDigits: a >= 1 ? Math.min(dec, 2) : 0, maximumFractionDigits: dec });
+}
+// La précision de l'échelle se règle sur le plus petit prix de tout l'historique, pas sur le prix actuel :
+// sinon l'échelle log arrondit et écrase les prix de 2020 (SHIB à 0,000000001)
+function setPrecision(p){
+  big = p >= 1e6;
+  const show = v => big ? fmtBig(v, 2) : fmtSig(v);
+  if(state.log){ precision = 2; candle.applyOptions({ priceFormat: { type: 'custom', minMove: 0.0001, formatter: v => show(Math.pow(10, v)) } }); return; }
+  if(big){ precision = 2; candle.applyOptions({ priceFormat: { type: 'custom', minMove: 0.01, formatter: v => fmtBig(v, 2) } }); return; }
+  let lo = p; for(const b of bars) if(b.low > 0 && b.low < lo) lo = b.low;
+  const prec = Math.min(16, Math.max(2, 4 - Math.floor(Math.log10(lo))));
+  precision = prec;
+  candle.applyOptions({ priceFormat: { type: 'custom', minMove: 1 / 10 ** prec, formatter: fmtSig } });
+}
+const fmtP = (p, prec) => p == null || !isFinite(p) ? '—' : Number(p).toLocaleString('fr-FR', { minimumFractionDigits: prec, maximumFractionDigits: prec });
+const fmt = p => big ? fmtBig(p, 2) : fmtSig(p);
+const fmtVol = v => v >= 1e12 ? (v/1e12).toFixed(2)+' T' : v >= 1e9 ? (v/1e9).toFixed(2)+' Md' : v >= 1e6 ? (v/1e6).toFixed(2)+' M' : v >= 1e3 ? (v/1e3).toFixed(2)+' k' : v.toFixed(2);
+
+// ---------- calculs d'indicateurs (conformes Pine) ----------
+const NaNs = n => new Array(n).fill(NaN);
+function rma(a, n){ const o = NaNs(a.length); let s = 0, c = 0, prev = NaN; for(let i = 0; i < a.length; i++){ const v = a[i]; if(isNaN(v)) continue; if(isNaN(prev)){ s += v; if(++c === n){ prev = s / n; o[i] = prev; } } else { prev = (prev * (n - 1) + v) / n; o[i] = prev; } } return o; }
+function ema(a, n){ const k = 2 / (n + 1), o = NaNs(a.length); let prev = NaN; for(let i = 0; i < a.length; i++){ const v = a[i]; if(isNaN(v)) continue; prev = isNaN(prev) ? v : v * k + prev * (1 - k); o[i] = prev; } return o; }
+function sma(a, n){ const o = NaNs(a.length); for(let i = n - 1; i < a.length; i++){ let s = 0, ok = true; for(let j = i - n + 1; j <= i; j++){ if(isNaN(a[j])){ ok = false; break; } s += a[j]; } if(ok) o[i] = s / n; } return o; }
+function rsiA(c, n){
+  const g = NaNs(c.length), l = NaNs(c.length);
+  for(let i = 1; i < c.length; i++){ const d = c[i] - c[i-1]; g[i] = Math.max(d, 0); l[i] = Math.max(-d, 0); }
+  const ag = rma(g, n), al = rma(l, n);
+  return ag.map((v, i) => isNaN(v) ? NaN : al[i] === 0 ? 100 : v === 0 ? 0 : 100 - 100 / (1 + v / al[i]));
+}
+function stochA(a, n){
+  const o = NaNs(a.length); let prev = 50;
+  for(let i = n - 1; i < a.length; i++){
+    let hi = -Infinity, lo = Infinity, ok = true;
+    for(let j = i - n + 1; j <= i; j++){ if(isNaN(a[j])){ ok = false; break; } hi = Math.max(hi, a[j]); lo = Math.min(lo, a[j]); }
+    if(!ok) continue;
+    o[i] = prev = hi === lo ? prev : (a[i] - lo) / (hi - lo) * 100;
+  }
+  return o;
+}
+const I = {};
+function computeOn(bs){
+  const o = {}, c = bs.map(b => b.close);
+  o.rsi = rsiA(c, 14); o.rsima = sma(o.rsi, 14);
+  o.k = sma(stochA(o.rsi, 14), 3); o.d = sma(o.k, 3);
+  // WaveTrend [LazyBear] : n1 = 10, n2 = 21
+  const ap = bs.map(b => (b.high + b.low + b.close) / 3);
+  const esa = ema(ap, 10);
+  const d = ema(ap.map((v, i) => Math.abs(v - esa[i])), 10);
+  const ci = ap.map((v, i) => { const x = (v - esa[i]) / (0.015 * d[i]); return isFinite(x) ? x : NaN; });
+  o.wt1 = ema(ci, 21); o.wt2 = sma(o.wt1, 4);
+  o.wtd = o.wt1.map((v, i) => v - o.wt2[i]);
+  o.divs = findDivs(bs, o.rsi);
+  return o;
+}
+function compute(){ Object.assign(I, computeOn(bars)); }
+// Divergences régulières RSI : pivots à 5 bougies de chaque côté, deux pivots espacés de 5 à 60 bougies
+const PIV = 5;
+function findDivs(bs, rsi, last = bs.length - 1){
+  const lows = [], highs = [], out = [];
+  for(let i = PIV; i <= last - PIV; i++){
+    let pl = true, ph = true;
+    for(let k = 1; k <= PIV && (pl || ph); k++){
+      if(bs[i-k].low < bs[i].low || bs[i+k].low <= bs[i].low) pl = false;
+      if(bs[i-k].high > bs[i].high || bs[i+k].high >= bs[i].high) ph = false;
+    }
+    if(pl) lows.push(i); if(ph) highs.push(i);
+  }
+  for(let j = 1; j < lows.length; j++){ const a = lows[j-1], b = lows[j];
+    if(b - a >= 5 && b - a <= 60 && isFinite(rsi[a]) && isFinite(rsi[b]) && bs[b].low < bs[a].low && rsi[b] > rsi[a] && rsi[b] < 50) out.push({ i1: a, i2: b, type: 'bull' }); }
+  for(let j = 1; j < highs.length; j++){ const a = highs[j-1], b = highs[j];
+    if(b - a >= 5 && b - a <= 60 && isFinite(rsi[a]) && isFinite(rsi[b]) && bs[b].high > bs[a].high && rsi[b] < rsi[a] && rsi[b] > 50) out.push({ i1: a, i2: b, type: 'bear' }); }
+  return out;
+}
+function wtCrosses(){
+  const m = [];
+  for(let i = 1; i < bars.length; i++){
+    const s0 = I.wt1[i-1] - I.wt2[i-1], s1 = I.wt1[i] - I.wt2[i];
+    if(!isFinite(s0) || !isFinite(s1)) continue;
+    if((s0 < 0 && s1 >= 0) || (s0 > 0 && s1 <= 0))
+      m.push({ time: bars[i].time, position: 'atPriceMiddle', price: I.wt2[i], shape: 'circle', size: 0.8, color: I.wt2[i] - I.wt1[i] > 0 ? '#ff0000' : '#00ff00' });
+  }
+  return m;
+}
+
+// ---------- panneaux d'indicateurs ----------
+let S = {}, paneIdx = { main: 0 }, wtMarkers = null, markKey = '';
+const lineO = (color, w = 1.5, extra = {}) => ({ priceScaleId: 'left', color, lineWidth: w, priceLineVisible: false, lastValueVisible: true, crosshairMarkerVisible: false, ...extra });
+const fixed = (a, b) => () => ({ priceRange: { minValue: a, maxValue: b } });
+const pl = (s, price, color, style = 2) => s.createPriceLine({ price, color, lineWidth: 1, lineStyle: style, axisLabelVisible: false });
+function buildPanes(){
+  for(const k of Object.keys(S)) for(const s of S[k]) try{ chart.removeSeries(s); }catch(e){}
+  S = {}; wtMarkers = null; markKey = '';
+  while(chart.panes().length > 1) chart.removePane(chart.panes().length - 1);
+  paneIdx = { main: 0 }; let n = 0;
+  const pf2 = { type: 'price', precision: 2, minMove: 0.01 };
+  if(state.ind.wt){
+    const p = paneIdx.wt = ++n;
+    const h = chart.addSeries(LWC.BaselineSeries, { priceScaleId: 'left', baseValue: { type: 'price', price: 0 }, topFillColor1: 'rgba(0,0,255,.25)', topFillColor2: 'rgba(0,0,255,.25)', bottomFillColor1: 'rgba(0,0,255,.25)', bottomFillColor2: 'rgba(0,0,255,.25)', topLineColor: 'rgba(0,0,0,0)', bottomLineColor: 'rgba(0,0,0,0)', lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, priceFormat: pf2 }, p);
+    const w1 = chart.addSeries(LWC.LineSeries, lineO('#008000', 2, { priceFormat: pf2 }), p);
+    const w2 = chart.addSeries(LWC.LineSeries, lineO('#ff0000', 2, { priceFormat: pf2 }), p);
+    pl(w1, 60, '#ff0000', 0); pl(w1, 53, '#ff0000', 0); pl(w1, 0, '#787b86', 0); pl(w1, -53, '#008000', 0); pl(w1, -60, '#008000', 0);
+    S.wt = [h, w1, w2];
+  }
+  if(state.ind.rsi){
+    const p = paneIdx.rsi = ++n;
+    const s = chart.addSeries(LWC.LineSeries, lineO('#7e57c2', 1, { autoscaleInfoProvider: fixed(0, 100), priceFormat: pf2 }), p);
+    const m = chart.addSeries(LWC.LineSeries, lineO('#fdd835', 1, { autoscaleInfoProvider: fixed(0, 100), priceFormat: pf2 }), p);
+    pl(s, 70, '#787b86'); pl(s, 50, 'rgba(120,123,134,.5)'); pl(s, 30, '#787b86');
+    S.rsi = [s, m];
+  }
+  if(state.ind.srsi){
+    const p = paneIdx.srsi = ++n;
+    const k = chart.addSeries(LWC.LineSeries, lineO('#2962ff', 1, { autoscaleInfoProvider: fixed(0, 100), priceFormat: pf2 }), p);
+    const d = chart.addSeries(LWC.LineSeries, lineO('#ff6d00', 1, { autoscaleInfoProvider: fixed(0, 100), priceFormat: pf2 }), p);
+    pl(k, 80, '#787b86'); pl(k, 50, 'rgba(120,123,134,.5)'); pl(k, 20, '#787b86');
+    S.srsi = [k, d];
+  }
+  const panes = chart.panes();
+  panes.forEach((p, i) => p.setStretchFactor(i === 0 ? 3 : 1));
+  for(let i = 1; i < panes.length; i++) chart.priceScale('left', i).applyOptions({ scaleMargins: { top: 0.1, bottom: 0.08 } });
+  applyLog();
+  document.querySelectorAll('[data-ind]').forEach(b => b.classList.toggle('on', !!state.ind[b.dataset.ind]));
+  if(bars.length) refreshInd(true);
+}
+const toData = a => a.map((v, i) => isFinite(v) ? { time: bars[i].time, value: v } : { time: bars[i].time });
+function put(s, a, full){
+  if(full) return s.setData(toData(a));
+  const i = a.length - 1; if(isFinite(a[i])) s.update({ time: bars[i].time, value: a[i] });
+}
+function refreshInd(full){
+  if(!bars.length) return;
+  compute();
+  if(S.rsi){ put(S.rsi[0], I.rsi, full); put(S.rsi[1], I.rsima, full); }
+  if(S.srsi){ put(S.srsi[0], I.k, full); put(S.srsi[1], I.d, full); }
+  if(S.wt){
+    put(S.wt[0], I.wtd, full); put(S.wt[1], I.wt1, full); put(S.wt[2], I.wt2, full);
+  }
+}
+document.querySelectorAll('[data-ind]').forEach(b => b.onclick = () => { if(maxi){ state.ind = maxi; maxi = null; } state.ind[b.dataset.ind] = !state.ind[b.dataset.ind]; LS.set('ind2', state.ind); buildPanes(); });
+
+// ---------- double-clic sur l'échelle des prix : plein écran du prix, puis retour ----------
+let maxi = null;
+function toggleMax(){
+  if(maxi){ state.ind = maxi; maxi = null; }
+  else { maxi = { ...state.ind }; state.ind = { rsi: false, srsi: false, wt: false }; }
+  buildPanes();
+  chart.priceScale('left', 0).applyOptions({ autoScale: true });
+}
+// Double-clic n'importe où sur le graphique (hors tracé) : prix en plein écran, indicateurs masqués ; re-double-clic : retour
+document.getElementById('wrap').addEventListener('dblclick', e => {
+  if(tool !== 'cursor' || placing || pickReplay) return;
+  const r = chartEl.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, g = geom();
+  if(y > chartEl.clientHeight - chart.timeScale().height()) return; // pas sur l'axe du temps
+  if(g && x >= g.off && hitTest(x, y, g)) return;                    // pas sur une droite ou un motif
+  e.preventDefault(); toggleMax();
+});
+
+// ---------- légende ----------
+const legend = $('#legend');
+let hoverIdx = null;
+function updateLegend(){
+  const i = hoverIdx != null && bars[hoverIdx] ? hoverIdx : bars.length - 1;
+  const b = bars[i];
+  const lbl = `${src.label} · ${(IVLBL[state.interval] || state.interval)}`;
+  if(!b){ legend.innerHTML = `<span class="s">${lbl}</span>`; return; }
+  const ch = b.close - b.open, pct = ch / b.open * 100, cls = ch >= 0 ? 'up' : 'dn';
+  legend.innerHTML = `<span class="s">${lbl}</span>` +
+    `<span class="k">O</span> <span class="${cls}">${fmt(b.open)}</span><span class="k">H</span> <span class="${cls}">${fmt(b.high)}</span>` +
+    `<span class="k">B</span> <span class="${cls}">${fmt(b.low)}</span><span class="k">C</span> <span class="${cls}">${fmt(b.close)}</span>` +
+    `<span class="${cls}" style="margin-left:8px">${pct >= 0 ? '+' : ''}${pct.toFixed(2)} %</span>` +
+    (src.plain ? `<span class="k">Vol</span> ${fmtVol(b.volume || 0)}` : '') + (b.daily ? '<span class="k" style="color:#ffb74d">· bougie journalière (pas de données ' + (IVLBL[state.interval] || state.interval) + ' avant Binance)</span>' : '');
+}
+chart.subscribeCrosshairMove(p => {
+  hoverIdx = p && p.logical != null && p.point ? Math.max(0, Math.min(bars.length - 1, Math.round(p.logical))) : null;
+  updateLegend();
+});
+
+// ---------- données ----------
+const status = $('#status');
+const setStatus = (t, c = '') => { status.textContent = t; status.className = c; };
+let src = makeSource(state.symbol), bars = [], loadId = 0, ws = null, loadingMore = false, noMore = false, live = {};
+async function fetchKlines(sym, iv, endTime, limit = 1000){
+  const url = `${REST}/klines?symbol=${encodeURIComponent(sym)}&interval=${iv}&limit=${limit}` + (endTime ? `&endTime=${endTime}` : '');
+  const r = await fetch(url);
+  if(!r.ok){ let m = r.status; try{ m = (await r.json()).msg || m; }catch(e){} throw new Error(`${sym} : ${m}`); }
+  const sh = shift();
+  return (await r.json()).map(k => ({ time: Math.floor(k[0] / 1000) + sh, open: +k[1], high: +k[2], low: +k[3], close: +k[4], volume: +k[5] }));
+}
+async function fetchRange(sym, iv, startMs, endMs){ // temps UTC bruts
+  const r = await fetch(`${REST}/klines?symbol=${encodeURIComponent(sym)}&interval=${iv}&startTime=${startMs}&endTime=${endMs}&limit=1000`);
+  if(!r.ok) throw new Error(sym);
+  return (await r.json()).map(k => ({ time: Math.floor(k[0] / 1000), open: +k[1], high: +k[2], low: +k[3], close: +k[4], volume: +k[5] }));
+}
+// Dates futures : on prolonge l'axe du temps avec des bougies vides, pour voir et viser les dates à venir
+const FUTURE = 500;
+function withFuture(bs){
+  if(!bs.length) return bs;
+  const last = bs[bs.length - 1].time, iv = state.interval, out = bs.slice();
+  for(let k = 1; k <= FUTURE; k++){
+    let t;
+    if(iv === '1M'){ const d = new Date(last * 1000); t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + k, 1) / 1000; }
+    else t = last + k * IV[iv];
+    out.push({ time: t });
+  }
+  return out;
+}
+function applyAll(){
+  if(bars.length) setPrecision(bars[bars.length - 1].close);
+  candle.setData(withFuture(bars).map(tb));
+  vol.setData(src.plain ? bars.map(volPt) : []);
+  refreshInd(true);
+  updateLegend();
+}
+async function load(){
+  const id = ++loadId;
+  closeWS();
+  if(replay) exitReplay(true);
+  src = makeSource(state.symbol); state.symbol = src.id; noMore = false;
+  $('#sym').value = src.id;
+  renderIntervals(); renderWatch();
+  setStatus('Chargement…');
+  chart.applyOptions({ timeScale: { timeVisible: IV[state.interval] < 86400 } });
+  try{
+    if(src.calib) await getCalib();
+    const arrs = await Promise.all(src.legs.map(s => fetchKlines(s, state.interval)));
+    if(id !== loadId) return;
+    bars = merge(src, arrs);
+    if(!bars.length) throw new Error('aucune donnée');
+    live = Object.fromEntries(src.legs.map((s, i) => [s, arrs[i][arrs[i].length - 1]]));
+    loadDrawings();
+    applyAll();
+    chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, bars.length - 180), to: bars.length + 40 });
+    LS.set('symbol', src.id); LS.set('interval', state.interval);
+    connectWS(id);
+    if(IV[state.interval] >= 3600) backfill(id, arrs);
+    refreshMTF(); renderAlertForm();
+    if(src.calib && !calib.ok) toast('Calibrage TOTAL hors ligne : valeurs de secours utilisées');
+  }catch(e){
+    if(id === loadId) setStatus('Erreur — ' + e.message, 'err');
+  }
+}
+// ---------- historique complet ----------
+// 4h et plus : on remonte tout l'historique Binance au chargement ; en 1J/3J/1S/1M on complète
+// avant la cotation Binance (SHIB : mai 2021) avec l'historique quotidien de CryptoCompare.
+const QUOTES = ['FDUSD','USDT','USDC','BUSD','TUSD','USD','EUR','TRY','BTC','ETH','BNB'];
+function bucket(t, iv, anchor){
+  if(iv === '3d') return anchor - Math.ceil((anchor - t) / 259200) * 259200;
+  if(iv === '1w'){ const d = Math.floor(t / 86400); return (d - ((d + 3) % 7)) * 86400; }
+  if(iv === '1M'){ const x = new Date(t * 1000); return Date.UTC(x.getUTCFullYear(), x.getUTCMonth(), 1) / 1000; }
+  return t;
+}
+function aggregate(d, iv, anchor){
+  if(iv === '1d') return d;
+  const out = [];
+  for(const b of d){
+    const k = bucket(b.time, iv, anchor), l = out[out.length - 1];
+    if(l && l.time === k){ l.high = Math.max(l.high, b.high); l.low = Math.min(l.low, b.low); l.close = b.close; l.volume += b.volume; }
+    else out.push({ ...b, time: k });
+  }
+  return out;
+}
+// Historique d'avant la cotation Binance.
+// 1) Binance plus ancien (pour les autres cryptos de TOTAL, cotées avant SHIB)
+// 2) Historique importé à la main (CSV CoinGecko), car aucune source gratuite ne donne plus de 365 jours
+const BUILTIN_HIST = { SHIB: [[18475,9.72241e-10,1426169],[18476,9.72241e-10,1426169],[18477,5.1695e-10,177321],[18478,1.47135e-10,58978],[18479,1.63557e-10,18924],[18480,3.16197e-10,37385],[18481,2.33036e-10,7545],[18482,2.31755e-10,15823],[18483,2.65917e-10,13647],[18484,2.32512e-10,4718],[18485,1.84281e-10,5607],[18486,1.70257e-10,2838],[18487,1.49901e-10,1728],[18488,1.54106e-10,1891],[18489,1.8487e-10,3520],[18490,1.73365e-10,1487],[18491,1.71578e-10,504],[18492,1.66718e-10,546],[18493,1.60617e-10,154],[18494,1.75558e-10,3862],[18495,2.00811e-10,2202],[18496,1.18087e-10,3923],[18497,1.16939e-10,8422],[18498,1.13217e-10,774],[18499,1.16707e-10,32],[18500,1.06485e-10,368],[18501,1.01272e-10,576],[18502,8.23867e-11,2202],[18503,1.22551e-10,8721],[18504,1.33832e-10,4603],[18505,2.48141e-10,42878],[18506,3.02852e-10,7112],[18507,2.84868e-10,14509],[18508,4.66718e-10,80410],[18509,5.42884e-10,81071],[18510,3.73213e-10,30176],[18511,1.52709e-10,7785],[18512,1.42012e-10,14938],[18513,1.24416e-10,6020],[18514,1.31696e-10,4121],[18515,1.03485e-10,2559],[18516,1.14882e-10,672],[18517,1.14614e-10,78],[18518,1.10684e-10,702],[18519,1.07824e-10,693],[18520,1.01501e-10,848],[18521,1.01304e-10,434],[18522,1.00291e-10,100],[18523,1.23398e-10,1402],[18524,1.19165e-10,290],[18525,1.67197e-10,4164],[18526,1.31827e-10,2585],[18527,1.23177e-10,1794],[18528,1.18203e-10,463],[18529,1.06657e-10,491],[18530,1.17366e-10,175],[18531,1.18421e-10,210],[18532,1.20091e-10,251],[18533,1.46338e-10,2555],[18534,1.4197e-10,633],[18535,1.36633e-10,247],[18536,1.31581e-10,504],[18537,1.26119e-10,301],[18538,2.07011e-10,12010],[18539,1.25118e-10,6998],[18540,1.26089e-10,10549],[18541,1.1768e-10,2492],[18542,1.12553e-10,3949],[18543,9.92956e-11,5193],[18544,1.07595e-10,764],[18545,1.01324e-10,1272],[18546,1.03406e-10,303],[18547,1.02999e-10,10],[18548,1.07103e-10,110],[18549,1.02583e-10,1160],[18550,1.02035e-10,53],[18551,1.01954e-10,25],[18552,9.64346e-11,177],[18553,9.68411e-11,45],[18554,9.90853e-11,4],[18555,9.95214e-11,58],[18556,1.01918e-10,526],[18557,1.03426e-10,526],[18558,1.03309e-10,27],[18559,1.03334e-10,505],[18560,8.67734e-11,1374],[18561,8.55895e-11,4],[18562,8.42448e-11,1124],[18563,8.67089e-11,19],[18564,7.9001e-11,448],[18565,7.87074e-11,13],[18566,7.71287e-11,83],[18567,7.58548e-11,169],[18568,7.58433e-11,1],[18569,7.01574e-11,641],[18570,6.70132e-11,419],[18571,6.97328e-11,36],[18572,7.21859e-11,197],[18573,7.69694e-11,11],[18575,7.75456e-11,62],[18576,7.75456e-11,62],[18578,6.66961e-11,1254],[18579,6.66961e-11,1254],[18580,6.32056e-11,683],[18581,6.04643e-11,135],[18582,5.83097e-11,10],[18583,6.01738e-11,37],[18584,6.26673e-11,9],[18585,6.27099e-11,9],[18586,6.15692e-11,2],[18587,6.66593e-11,158],[18588,7.03626e-11,59],[18589,6.84671e-11,78],[18593,6.66352e-11,9],[18594,6.66352e-11,9],[18595,5.83767e-11,1274],[18596,6.09804e-11,8],[18597,6.34167e-11,150],[18598,6.42615e-11,123],[18600,6.36183e-11,39],[18601,6.36183e-11,39],[18602,6.21296e-11,12],[18603,6.31667e-11,6],[18604,5.95851e-11,21],[18605,5.95851e-11,21],[18607,5.70041e-11,71],[18608,5.70041e-11,71],[18609,5.91195e-11,6],[18610,6.0707e-11,21],[18611,6.03739e-11,341],[18612,6.08589e-11,55],[18615,6.70529e-11,13],[18616,6.70529e-11,13],[18617,6.66513e-11,3],[18622,6.4749e-11,9],[18623,6.4749e-11,9],[18624,7.32478e-11,216],[18625,7.82512e-11,74],[18626,7.62196e-11,118],[18627,7.72951e-11,0],[18628,7.72951e-11,0],[18629,8.01505e-11,76],[18630,8.01505e-11,76],[18631,9.45338e-11,2],[18632,1.10688e-10,17],[18633,1.10688e-10,17],[18634,1.19837e-10,0],[18636,1.34296e-10,201],[18637,1.34296e-10,201],[18638,1.32938e-10,203],[18639,1.13598e-10,66],[18640,1.09779e-10,125],[18641,1.27291e-10,600],[18642,1.27291e-10,600],[18643,1.29745e-10,643],[18644,1.26038e-10,1229],[18645,1.22675e-10,47],[18646,1.22475e-10,43],[18647,1.39252e-10,8],[18648,1.34707e-10,0],[18649,1.26589e-10,53],[18650,1.26589e-10,53],[18651,1.25074e-10,20],[18652,1.32553e-10,0],[18653,1.44008e-10,500],[18654,1.37841e-10,131],[18655,1.30765e-10,39],[18656,1.37546e-10,13],[18657,1.42847e-10,516],[18658,5.0531e-09,10989782],[18659,2.90996e-08,34956952],[18660,1.0983e-08,8057189],[18661,1.61494e-08,6684971],[18662,1.37086e-08,2232391],[18663,1.07928e-08,1453877],[18664,7.80263e-09,1028037],[18665,8.26374e-09,618909],[18666,7.85533e-09,1591961],[18667,1.08849e-08,4471910],[18668,8.83454e-09,987090],[18669,9.88558e-09,973137],[18670,8.83513e-09,607690],[18671,8.90259e-09,408893],[18672,8.34703e-09,267284],[18673,7.11991e-09,356724],[18674,7.70617e-09,216034],[18675,6.66545e-09,279333],[18676,7.62582e-09,161256],[18677,7.74888e-09,103601],[18678,7.06746e-09,138150],[18679,7.04467e-09,284290],[18680,7.28045e-09,142386],[18681,6.68946e-09,141786],[18682,5.86441e-09,49221],[18683,6.1197e-09,70427],[18684,5.88782e-09,56965],[18685,5.96277e-09,169261],[18686,8.17416e-09,544120],[18687,1.23847e-08,3282663],[18688,1.39378e-08,1079998],[18689,1.66081e-08,636068],[18690,2.21919e-08,1677977],[18691,2.56099e-08,3527427],[18692,1.93993e-08,1962569],[18693,1.77414e-08,446522],[18694,1.78551e-08,692207],[18695,2.16292e-08,619527],[18696,2.21514e-08,759904],[18697,1.98234e-08,288803],[18698,1.70688e-08,347135],[18699,1.82637e-08,539378],[18700,2.23375e-08,1149480],[18701,7.82891e-08,41011373],[18702,8.74394e-08,13134895],[18703,6.13768e-08,4449519],[18704,6.8892e-08,3336240],[18705,6.68038e-08,1435551],[18706,6.27336e-08,2226232],[18707,6.21405e-08,1115914],[18708,5.68722e-08,1682433],[18709,4.87377e-08,1437355],[18710,4.43889e-08,875328],[18711,4.59209e-08,547245],[18712,4.20581e-08,583993],[18713,4.18435e-08,627521],[18714,3.92035e-08,503433],[18715,6.58237e-08,1451472],[18716,6.50827e-08,2356914],[18717,5.69903e-08,839659],[18718,6.06516e-08,1025694],[18719,5.11156e-08,1129777],[18720,5.01126e-08,1284846],[18721,4.93937e-08,814952],[18722,4.44985e-08,1203298],[18723,4.94279e-08,1234322],[18724,6.24086e-08,1330041],[18725,5.75852e-08,787774],[18726,6.05075e-08,333193],[18727,6.76048e-08,647120],[18728,8.26654e-08,1384159],[18729,1.05208e-07,7098841],[18730,1.79763e-07,19353073],[18731,1.66008e-07,11698691],[18732,1.6726e-07,6276227],[18733,2.69092e-07,16304508],[18734,6.84175e-07,177924991],[18735,1.94489e-06,546769208],[18736,1.85186e-06,175494502],[18737,3.61931e-06,541475520],[18738,2.45211e-06,448958541],[18739,1.2823e-06,235815484],[18740,1.61091e-06,200743421],[18741,1.22176e-06,136878944],[18742,1.35936e-06,81640806],[18743,1.31338e-06,89615683],[18744,1.18236e-06,93219235],[18745,9.75563e-07,94955414],[18746,1.48385e-06,163490141],[18747,1.40439e-06,93368648],[18748,2.03676e-06,141539796],[18749,1.90571e-06,85049657],[18750,1.66217e-06,56355620],[18751,1.58969e-06,34562824],[18752,1.67524e-06,63315853],[18753,1.71709e-06,46106254],[18754,1.54524e-06,28123898],[18755,2.75078e-06,376081554],[18756,1.56921e-05,9322917735],[18757,1.56906e-05,4657940992]] }; // SHIB quotidien (CoinGecko, via un jeu de données public) d'août 2020 à mai 2021 : [jour, prix $, volume $]
+function builtinHist(base){
+  const d = BUILTIN_HIST[base]; if(!d) return null;
+  return d.map((r, i) => { const t = r[0] * 86400, c = r[1], o = i ? d[i-1][1] : c; return [t, o, Math.max(o, c), Math.min(o, c), c, r[2] / c]; });
+}
+const baseOf = sym => { const q = QUOTES.find(q => sym.endsWith(q) && sym.length > q.length); return q ? sym.slice(0, -q.length) : sym; };
+async function preHistory(sym, iv, before){
+  let out = [];
+  const intra = IV[iv] < 86400, base = baseOf(sym);
+  // 1) Binance plus ancien (autres cryptos de TOTAL, cotées avant SHIB)
+  try{
+    let end = (before - shift()) * 1000 - 1;
+    for(let k = 0; k < 10; k++){
+      const a = await fetchKlines(sym, iv, end);
+      const ok = a.filter(b => b.time < (out.length ? out[0].time : before));
+      if(!ok.length) break;
+      out = ok.concat(out);
+      if(a.length < 1000 || ok[0].time - shift() < 1596240000) break;
+      end = (ok[0].time - shift()) * 1000 - 1;
+    }
+  }catch(e){}
+  const lim = out.length ? out[0].time : before;
+  // 2) SHIB reconstruit depuis la blockchain (Uniswap), dans toutes les unités de temps
+  if(base === 'SHIB' && oncReady()) return oncBars(iv, lim).concat(out);
+  // 3) Sinon, en 1J et plus : historique quotidien (CSV importé ou intégré)
+  if(!intra){
+    const imp = LS.get('hist:' + base, null) || builtinHist(base);
+    if(imp && imp.length){
+      const d = imp.filter(r => r[0] < lim).map(r => ({ time: r[0], open: r[1], high: r[2], low: r[3], close: r[4], volume: r[5] || 0 }));
+      out = aggregate(d, iv, lim).filter(b => b.time < lim).concat(out);
+    }
+  }
+  return out;
+}
+async function backfill(id, arrs){
+  const iv = state.interval;
+  loadingMore = true; setStatus('Historique…');
+  try{
+    let n = 0, done = arrs.some(a => a.length < 1000);
+    while(!done && n < 150){
+      const older = await Promise.all(src.legs.map((s, i) => fetchKlines(s, iv, (arrs[i][0].time - shift()) * 1000 - 1)));
+      if(id !== loadId) return;
+      n++;
+      older.forEach((o, i) => { arrs[i] = o.filter(b => b.time < arrs[i][0].time).concat(arrs[i]); });
+      if(older.some(o => o.length < 1000)) done = true;
+    }
+    if(done && IV[iv] >= 3600){
+      const pre = await Promise.all(src.legs.map((s, i) => arrs[i].length ? preHistory(s, iv, arrs[i][0].time) : []));
+      if(id !== loadId) return;
+      pre.forEach((p, i) => { arrs[i] = p.concat(arrs[i]); });
+    }
+    noMore = done;
+    if(replay) return;
+    if(done && IV[iv] >= 86400 && src.plain && !LS.get('hist:' + baseOf(src.legs[0]), null) && !BUILTIN_HIST[baseOf(src.legs[0])] && arrs[0].length && arrs[0][0].time > 1596240000 + 86400 * 30) toast('Historique d\'avant ' + new Date(arrs[0][0].time * 1000).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }) + ' manquant : importe-le une fois dans l\'onglet Plus', 6000);
+    if(false) toast('Pour TOTAL/SHIB avant mai 2021, importe l\'historique SHIB dans l\'onglet Plus', 6000);
+    const older = merge(src, arrs).filter(b => b.time < bars[0].time);
+    if(older.length){
+      const r = chart.timeScale().getVisibleLogicalRange();
+      bars = older.concat(bars);
+      applyAll();
+      // tout l'historique visible (deux passes : l'échelle de prix s'élargit après coup avec les très petits prix)
+      if(IV[iv] >= 86400) for(const ms of [60, 400]) setTimeout(() => { if(id === loadId && !replay) chart.timeScale().setVisibleLogicalRange({ from: -2, to: bars.length + 12 }); }, ms);
+      else if(r) chart.timeScale().setVisibleLogicalRange({ from: r.from + older.length, to: r.to + older.length });
+    }
+  }catch(e){} finally{
+    if(id === loadId){ loadingMore = false; if(ws && ws.readyState === 1) setStatus('Temps réel', 'live'); else setStatus(''); }
+  }
+}
+async function loadMore(){
+  if(replay) return;
+  if(loadingMore || noMore || !bars.length || bars.length > 150000) return;
+  loadingMore = true; const id = loadId;
+  try{
+    const end = (bars[0].time - shift()) * 1000 - 1;
+    const arrs = await Promise.all(src.legs.map(s => fetchKlines(s, state.interval, end)));
+    if(id !== loadId) return;
+    const older = merge(src, arrs).filter(b => b.time < bars[0].time);
+    if(!older.length){ noMore = true; return; }
+    const r = chart.timeScale().getVisibleLogicalRange();
+    bars = older.concat(bars);
+    applyAll();
+    if(r) chart.timeScale().setVisibleLogicalRange({ from: r.from + older.length, to: r.to + older.length });
+  }catch(e){} finally{ loadingMore = false; }
+}
+chart.timeScale().subscribeVisibleLogicalRangeChange(r => { if(r && r.from < 30) loadMore(); });
+
+function closeWS(){ if(ws){ ws.onclose = null; try{ ws.close(); }catch(e){} ws = null; } }
+let pending = false;
+function connectWS(id){
+  closeWS();
+  const sock = new WebSocket(WSS + src.legs.map(s => s.toLowerCase() + '@kline_' + state.interval).join('/'));
+  ws = sock;
+  sock.onopen = () => setStatus('Temps réel', 'live');
+  sock.onmessage = e => {
+    if(id !== loadId) return;
+    const k = (JSON.parse(e.data).data || {}).k; if(!k) return;
+    live[k.s] = { time: Math.floor(k.t / 1000) + shift(), open: +k.o, high: +k.h, low: +k.l, close: +k.c, volume: +k.v };
+    if(!pending){ pending = true; setTimeout(() => { pending = false; if(id === loadId) applyLive(); }, 200); }
+  };
+  sock.onclose = () => { if(ws === sock){ setStatus('Reconnexion…'); setTimeout(() => { if(ws === sock && id === loadId) connectWS(id); }, 3000); } };
+}
+function applyLive(){
+  const arr = replay ? replay.full : bars;
+  if(!arr.length) return;
+  const row = src.legs.map(s => live[s]); if(row.some(b => !b)) return;
+  const t = Math.max(...row.map(b => b.time));
+  const nb = combine(src, row.map(b => b.time === t ? b : { time: t, open: b.close, high: b.close, low: b.close, close: b.close, volume: 0 }));
+  checkPrice(src.id, nb.close);
+  const last = arr[arr.length - 1];
+  if(nb.time === last.time) arr[arr.length - 1] = nb; else if(nb.time > last.time) arr.push(nb); else return;
+  if(replay) return;
+  candle.update(tb(nb), true);
+  if(src.plain) vol.update(volPt(nb));
+  refreshInd(false);
+  updateLegend();
+  document.title = `${src.id} ${fmt(nb.close)} — Graphique 3.0`;
+}
+
+// ---------- en-tête ----------
+$('#pairs').innerHTML = PAIRS.map(p => `<option value="${p}">`).join('');
+$('#sym').addEventListener('keydown', e => { if(e.key === 'Enter'){ const v = e.target.value.trim(); if(v){ state.symbol = v; load(); } e.target.blur(); } });
+$('#sym').addEventListener('change', e => { const v = e.target.value.trim().toUpperCase(); if(PAIRS.includes(v) && v !== src.id){ state.symbol = v; load(); } });
+function renderIntervals(){
+  $('#ivs').innerHTML = IVS.map(([k]) => `<button class="btn ${k === state.interval ? 'on' : ''}" data-iv="${k}">${IVLBL[k] || k}</button>`).join('');
+}
+$('#ivs').addEventListener('click', e => { const b = e.target.closest('[data-iv]'); if(b && b.dataset.iv !== state.interval){ state.interval = b.dataset.iv; load(); } });
+
+// ---------- liste de suivi ----------
+let watch = LS.get('watch2', ['SHIBUSDT', 'TOTAL/SHIBUSD', 'TOTAL/SHIB', 'BTCUSDT/SHIBUSDT', 'BTCUSDT', 'ETHUSDT', 'DOGEUSDT', 'PEPEUSDT']);
+if(!watch.includes('TOTAL/SHIBUSD')) watch.splice(1, 0, 'TOTAL/SHIBUSD');
+let tick = {};
+function watchVal(spec){
+  const s = makeSource(spec);
+  const t = s.legs.map(l => tick[l]); if(t.some(x => !x)) return null;
+  if(s.calib && !calib) return null;
+  const last = s.comb(t.map(x => +x.lastPrice)), open = s.comb(t.map(x => +x.openPrice));
+  return { last, pct: (last - open) / open * 100 };
+}
+function renderWatch(){
+  $('#wl').innerHTML = watch.map(w => {
+    const v = watchVal(w), p = v && v.last;
+    const prec = p == null ? 2 : p >= 10 ? 2 : p >= 1 ? 4 : p >= 0.01 ? 5 : p >= 0.0001 ? 7 : 9;
+    return `<div class="row ${makeSource(w).id === src.id ? 'cur' : ''}" data-s="${w}"><span class="n" title="${w}">${w}</span>` +
+      `<span>${p == null ? '…' : fmtBig(p, prec)}</span>` +
+      `<span class="${!v ? '' : v.pct >= 0 ? 'up' : 'dn'}">${!v ? '' : (v.pct >= 0 ? '+' : '') + v.pct.toFixed(2) + ' %'}</span><span class="x" data-del="${w}">×</span></div>`;
+  }).join('');
+}
+async function refreshTick(){
+  const aSyms = alerts.filter(a => a.active && a.kind !== 'ind').map(a => a.sym);
+  const syms = [...new Set([...watch, ...aSyms].flatMap(w => makeSource(w).legs))];
+  if(watch.some(w => makeSource(w).calib) && !calib) await getCalib();
+  try{
+    const r = await fetch(`${REST}/ticker/24hr?symbols=${encodeURIComponent(JSON.stringify(syms))}`);
+    if(r.ok){ for(const t of await r.json()) tick[t.symbol] = t; }
+    else for(const s of syms){ try{ const q = await fetch(`${REST}/ticker/24hr?symbol=${s}`); if(q.ok) tick[s] = await q.json(); }catch(e){} }
+  }catch(e){}
+  renderWatch();
+  for(const sym of new Set(aSyms)){ const v = watchVal(sym); if(v) checkPrice(sym, v.last); }
+}
+$('#wl').addEventListener('click', e => {
+  const d = e.target.closest('[data-del]');
+  if(d){ watch = watch.filter(s => s !== d.dataset.del); LS.set('watch2', watch); renderWatch(); return; }
+  const r = e.target.closest('[data-s]'); if(r){ state.symbol = r.dataset.s; load(); }
+});
+$('#addw').addEventListener('submit', e => {
+  e.preventDefault(); const v = makeSource($('#addSym').value.trim()).id;
+  if(v && !watch.includes(v)){ watch.push(v); LS.set('watch2', watch); refreshTick(); }
+  $('#addSym').value = '';
+});
+setInterval(refreshTick, 5000);
+
+// ---------- tracés : modèle ----------
+let drawings = [], selId = null, hist = [], hidden = false;
+const drawKey = () => 'draw:' + src.id;
+function loadDrawings(){
+  drawings = LS.get(drawKey(), []); selId = null; hist = [];
+  let mig = false;
+  for(const d of drawings) if(!d.v){ const h = (IV[LS.get('interval', state.interval)] || IV[state.interval]) / 2; d.pts.forEach(p => p.t += h); d.v = 2; mig = true; }
+  if(mig) save();
+}
+function save(){ LS.set(drawKey(), drawings); }
+function pushHist(){ hist.push(JSON.stringify(drawings)); if(hist.length > 100) hist.shift(); }
+function undo(){ if(hist.length){ drawings = JSON.parse(hist.pop()); selId = null; save(); } }
+const uid = () => Math.random().toString(36).slice(2, 10);
+
+// temps (UTC réel) <-> indice logique fractionnaire ; extrapole au-delà des données
+// Une bougie occupe toute sa période : son ouverture est au bord gauche, sa clôture au bord droit.
+// Un point garde donc sa vraie date/heure, et retombe au bon endroit dans toutes les unités de temps.
+function idxOfTime(tu){
+  const t = tu + shift(), n = bars.length, iv = IV[state.interval];
+  if(t < bars[0].time) return (t - bars[0].time) / iv - 0.5;
+  let lo = 0;
+  if(t >= bars[n-1].time) lo = n - 1;
+  else { let hi = n - 1; while(hi - lo > 1){ const m = (lo + hi) >> 1; if(bars[m].time <= t) lo = m; else hi = m; } }
+  const dur = lo === n - 1 ? iv : bars[lo+1].time - bars[lo].time;
+  return lo + (t - bars[lo].time) / dur - 0.5;
+}
+function timeOfIdx(l){
+  const n = bars.length, iv = IV[state.interval], L = l + 0.5; let t;
+  if(L < 0) t = bars[0].time + L * iv;
+  else if(L >= n - 1) t = bars[n-1].time + (L - (n - 1)) * iv;
+  else { const i = Math.floor(L); t = bars[i].time + (L - i) * (bars[i+1].time - bars[i].time); }
+  return t - shift();
+}
+function geom(){
+  if(!bars.length) return null;
+  const ts = chart.timeScale(), x0 = ts.logicalToCoordinate(0), x1 = ts.logicalToCoordinate(1);
+  if(x0 == null || x1 == null || x1 === x0) return null;
+  const off = chart.priceScale('left', 0).width();
+  return { off, x0: off + x0, sp: x1 - x0, pw: chart.paneSize(0).width };
+}
+const refSeries = key => key === 'main' ? mainSer : key === 'rsi' ? S.rsi && S.rsi[0] : key === 'srsi' ? S.srsi && S.srsi[0] : key === 'wt' ? S.wt && S.wt[1] : null;
+let pgCache = {};
+function paneGeo(key){
+  const i = paneIdx[key]; if(i == null) return null;
+  const p = chart.panes()[i], el = p && p.getHTMLElement(); if(!el) return null;
+  const top = el.getBoundingClientRect().top - chartEl.getBoundingClientRect().top;
+  const ser = refSeries(key); if(!ser) return null;
+  return { key, top, h: chart.paneSize(i).height, ser };
+}
+function allPanes(){ pgCache = {}; for(const k of Object.keys(paneIdx)){ const g = paneGeo(k); if(g) pgCache[k] = g; } return pgCache; }
+function paneAt(y){ for(const g of Object.values(pgCache)) if(y >= g.top && y < g.top + g.h) return g; return null; }
+const toXY = (pt, g, pg) => { const y = pg.ser.priceToCoordinate(pt.p); return { x: g.x0 + idxOfTime(pt.t) * g.sp, y: y == null ? null : pg.top + y }; };
+const fromXY = (x, y, g, pg) => ({ t: timeOfIdx((x - g.x0) / g.sp), p: pg.ser.coordinateToPrice(y - pg.top) });
+
+let magnet = LS.get('magnet', true);
+function snap(pt, x, y, g, pg){
+  if(!magnet || pg.key !== 'main') return pt;
+  const i = Math.round((x - g.x0) / g.sp), b = bars[i]; if(!b) return pt;
+  let best = null, bd = 1e9, bk = null;
+  for(const k of ['open', 'high', 'low', 'close']){ const d = Math.abs(pg.top + mainSer.priceToCoordinate(b[k]) - y); if(d < bd){ bd = d; best = b[k]; bk = k; } }
+  const t0 = b.time - shift(), dur = bars[i+1] ? bars[i+1].time - b.time : IV[state.interval];
+  if(bd >= 30) return { t: t0 + dur / 2, p: pt.p };
+  // ouverture = début de la bougie, clôture = fin ; plus haut / plus bas : on ira chercher la minute exacte
+  return { t: bk === 'open' ? t0 : bk === 'close' ? t0 + dur - 1 : t0 + dur / 2, p: best, k: (bk === 'high' || bk === 'low') ? bk : undefined, bt: t0, bd: dur };
+}
+// Retrouve la minute exacte où le plus haut / plus bas de la bougie a été atteint (1h puis 1m)
+async function refineAnchor(d, j){
+  const p = d.pts[j], k = p.k, bt = p.bt, dur = p.bd, s0 = src;
+  delete p.k; delete p.bt; delete p.bd;
+  if(!k || dur <= 60) return;
+  try{
+    const find = async (iv, start, end) => {
+      const arrs = await Promise.all(s0.legs.map(l => fetchRange(l, iv, start * 1000, end * 1000 - 1)));
+      const bs = merge(s0, arrs); if(!bs.length) return null;
+      let best = bs[0]; for(const b of bs) if(k === 'high' ? b.high > best.high : b.low < best.low) best = b;
+      return best;
+    };
+    let tt;
+    if(dur > 43200){ const h = await find('1h', bt, bt + dur); if(!h) return; const m = await find('1m', h.time, h.time + 3600); tt = (m || h).time + (m ? 30 : 1800); }
+    else { const m = await find('1m', bt, bt + dur); if(!m) return; tt = m.time + 30; }
+    if(src !== s0 || !drawings.includes(d) || d.pts[j] !== p) return;
+    p.t = tt; save();
+  }catch(e){}
+}
+function refineAll(d){ d.pts.forEach((p, j) => { if(p.k) refineAnchor(d, j); else { delete p.bt; delete p.bd; } }); }
+
+// ---------- outils ----------
+const ICON = {
+  cursor:'<path d="M5 3l12 9-5.5 1.2L9 19z"/>',
+  trend:'<path d="M4 18L20 6"/><circle cx="4" cy="18" r="1.7"/><circle cx="20" cy="6" r="1.7"/>',
+  ext:'<path d="M1 21L23 3"/><circle cx="7" cy="16.1" r="1.7"/><circle cx="17" cy="7.9" r="1.7"/>',
+  ray:'<path d="M4 18L23 3"/><circle cx="4" cy="18" r="1.7"/><circle cx="12" cy="11.7" r="1.7"/>',
+  hline:'<path d="M1 12h22"/><circle cx="9" cy="12" r="1.7"/>',
+  hray:'<path d="M7 12h16"/><circle cx="7" cy="12" r="1.7"/>',
+  vline:'<path d="M12 1v22"/><circle cx="12" cy="9" r="1.7"/>',
+  rect:'<rect x="4" y="6" width="16" height="12" rx="1"/>',
+  fib:'<path d="M3 5h18M3 9.5h18M3 13h18M3 19h18"/>',
+  measure:'<path d="M12 3v18M7 8l5-5 5 5M7 16l5 5 5-5"/>',
+  magnet:'<path d="M6 4v7a6 6 0 0 0 12 0V4h-4v7a2 2 0 0 1-4 0V4z"/><path d="M6 8h4M14 8h4"/>',
+  dash:'<path d="M3 12h4M10 12h4M17 12h4"/>',
+  eye:'<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.5"/>',
+  trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+  bars:'<path d="M5 3v18M12 6v12M19 4v14"/><rect x="3.5" y="7" width="3" height="8"/><rect x="10.5" y="9" width="3" height="5"/><rect x="17.5" y="6" width="3" height="7"/>',
+  bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+};
+const TOOLS = [['cursor','Curseur (Échap)'],['trend','Ligne de tendance (Alt+T)'],['ext','Ligne étendue (Alt+E)'],['ray','Rayon (Alt+Y)'],['hline','Ligne horizontale (Alt+H)'],['hray','Rayon horizontal (Alt+J)'],['vline','Ligne verticale (Alt+V)'],['rect','Rectangle (Alt+R)'],['fib','Retracement de Fibonacci (Alt+F)'],['measure','Mesure (Alt+M)'],['bars','Motif de barres (Alt+B) : sélectionne des bougies, puis déplace la copie pour projeter le mouvement']];
+const NPTS = { trend:2, ext:2, ray:2, hline:1, hray:1, vline:1, rect:2, fib:2, measure:2, bars:2 };
+let tool = 'cursor', style = LS.get('style', { color: '#2962ff', w: 2, dash: false });
+const sel = () => drawings.find(d => d.id === selId);
+function renderTools(){
+  const s = sel() || style;
+  $('#tools').innerHTML = TOOLS.map(([k, t]) => `<button class="t ${tool === k ? 'on' : ''}" data-tool="${k}" title="${t}"><svg viewBox="0 0 24 24">${ICON[k]}</svg></button>`).join('') +
+    `<hr><input type="color" id="color" value="${s.color}" title="Couleur (nouveau tracé ou tracé sélectionné)">` +
+    `<button class="t" id="width" title="Épaisseur">${s.w}px</button>` +
+    `<button class="t ${s.dash ? 'on' : ''}" id="dash" title="Pointillés"><svg viewBox="0 0 24 24">${ICON.dash}</svg></button>` +
+    `<hr><button class="t ${magnet ? 'on' : ''}" id="mag" title="Aimant OHLC (accroche les points aux mèches et corps)"><svg viewBox="0 0 24 24">${ICON.magnet}</svg></button>` +
+    `<button class="t ${hidden ? 'on' : ''}" id="hide" title="Masquer les tracés"><svg viewBox="0 0 24 24">${ICON.eye}</svg></button>` +
+    (selId ? `<button class="t" id="delSel" title="Supprimer le tracé sélectionné" style="color:#ff5252">✕</button>` : '') +
+    `<button class="t" id="clear" title="Effacer tous les tracés de ce symbole"><svg viewBox="0 0 24 24">${ICON.trash}</svg></button>` +
+    `<hr><button class="t" id="bell" title="Alerte sur le tracé sélectionné (A)"><svg viewBox="0 0 24 24">${ICON.bell}</svg></button>` +
+    (sel() && sel().type === 'bars' ? `<hr><button class="t" id="bmir" title="Miroir : inverse haut et bas">⇅</button><button class="t" id="bflip" title="Retourner : inverse le sens du temps">⇄</button><button class="t" id="bsize" title="Taille d'origine">1:1</button><button class="t" id="bmode" title="Bougies ou ligne de clôture">${sel().mode === 'line' ? '〰' : '▮▯'}</button>` : '');
+  $('#color').addEventListener('input', e => setStyle({ color: e.target.value }));
+}
+function setStyle(p){
+  const d = sel();
+  if(d){ pushHist(); Object.assign(d, p); save(); }
+  Object.assign(style, p); LS.set('style', style);
+  if(!('color' in p)) renderTools();
+}
+function setTool(t){ tool = t; placing = null; chartEl.classList.toggle('place', t !== 'cursor'); renderTools(); }
+$('#tools').addEventListener('click', e => {
+  const b = e.target.closest('button'); if(!b) return;
+  if(b.dataset.tool) return setTool(b.dataset.tool);
+  const s = sel() || style;
+  if(b.id === 'width') setStyle({ w: s.w % 4 + 1 });
+  if(b.id === 'dash') setStyle({ dash: !s.dash });
+  if(b.id === 'mag'){ magnet = !magnet; LS.set('magnet', magnet); renderTools(); }
+  if(b.id === 'hide'){ hidden = !hidden; renderTools(); }
+  if(b.id === 'bell') return alertOnSelected();
+  if(b.id === 'delSel' && selId){ pushHist(); drawings = drawings.filter(d => d.id !== selId); selId = null; save(); renderTools(); return; }
+  const sd = sel();
+  if(sd && sd.type === 'bars' && ['bmir', 'bflip', 'bmode', 'bsize'].includes(b.id)){
+    pushHist();
+    if(b.id === 'bmir') sd.pat = sd.pat.map(([o, h, l, c]) => state.log ? [1/o, 1/l, 1/h, 1/c] : [2-o, 2-l, 2-h, 2-c].map(v => Math.max(v, 1e-6)));
+    if(b.id === 'bflip'){ const rev = sd.pat.slice().reverse().map(([o, h, l, c]) => [c, h, l, o]), f = rev[0][0]; sd.pat = rev.map(r => r.map(v => v / f)); sd.pts[0].p *= f; }
+    if(b.id === 'bsize'){ delete sd.sx; delete sd.sy; }
+    if(b.id === 'bmode') sd.mode = sd.mode === 'line' ? 'candle' : 'line';
+    save(); renderTools(); return;
+  }
+  if(b.id === 'clear' && drawings.length){ pushHist(); drawings = []; selId = null; save(); toast('Tracés effacés — Ctrl+Z pour annuler'); }
+});
+
+function makePattern(d){
+  const ts = d.pts.map(p => p.t), i1 = Math.max(0, Math.round(idxOfTime(Math.min(...ts)))), i2 = Math.min(bars.length - 1, Math.round(idxOfTime(Math.max(...ts))));
+  if(i2 - i1 < 1) return false;
+  const base = bars[i1].open;
+  d.pat = bars.slice(i1, i2 + 1).map(b => [b.open / base, b.high / base, b.low / base, b.close / base]);
+  d.dt = IV[state.interval]; d.mode = 'candle';
+  d.pts = [{ t: bars[i1].time - shift(), p: base }];
+  toast('Motif copié : fais-le glisser où tu veux le projeter');
+  return true;
+}
+// sx = étirement horizontal (durée), sy = étirement vertical (amplitude, autour du prix d'ancrage)
+function patGeo(d, g, pg){
+  const sx = d.sx || 1, sy = d.sy || 1, dt = d.dt * sx;
+  const w = dt / IV[state.interval] * g.sp, p0 = d.pts[0].p, t0 = d.pts[0].t;
+  const tr = r => state.log ? Math.pow(r, sy) : Math.max(1e-9, 1 + sy * (r - 1));
+  const X = k => g.x0 + idxOfTime(t0 + (k + 0.5) * dt) * g.sp;
+  const Y = r => pg.top + pg.ser.priceToCoordinate(p0 * tr(r));
+  let hi = -Infinity, lo = Infinity; for(const r of d.pat){ hi = Math.max(hi, r[1]); lo = Math.min(lo, r[2]); }
+  const x1 = X(0) - w / 2, x2 = X(d.pat.length - 1) + w / 2, y1 = Y(hi), y2 = Y(lo), yA = Y(1);
+  const hy = Math.abs(y1 - yA) >= Math.abs(y2 - yA) ? y1 : y2; // poignée de hauteur sur l'extrême le plus éloigné de l'ancrage
+  return { w, X, Y, x1, x2, y1, y2, yA, hxX: x2, hxY: (y1 + y2) / 2, hyX: (x1 + x2) / 2, hy };
+}
+function patHandles(G){
+  const xm = (G.x1 + G.x2) / 2, ym = (G.y1 + G.y2) / 2, t = Math.min(G.y1, G.y2), b = Math.max(G.y1, G.y2);
+  return [['nw', G.x1, t], ['n', xm, t], ['ne', G.x2, t], ['e', G.x2, ym], ['se', G.x2, b], ['s', xm, b], ['sw', G.x1, b], ['w', G.x1, ym]];
+}
+// Recalcule ancrage + amplitude pour que les ratios rHi et rLo tombent exactement sur les prix vHi et vLo
+function patFit(d, rHi, vHi, rLo, vLo){
+  if(!(vHi > 0) || !(vLo > 0) || rHi === rLo) return;
+  if(state.log){ const sy = (Math.log(vHi) - Math.log(vLo)) / (Math.log(rHi) - Math.log(rLo)); if(!(sy > 0.02 && sy < 100)) return; d.sy = sy; d.pts[0].p = Math.exp(Math.log(vLo) - sy * Math.log(rLo)); }
+  else { const B = (vHi - vLo) / (rHi - rLo), A = vLo - B * (rLo - 1); if(!(A > 0) || !(B / A > 0.02)) return; d.sy = B / A; d.pts[0].p = A; }
+}
+function patRange(d){ let hi = -Infinity, lo = Infinity; for(const r of d.pat){ hi = Math.max(hi, r[1]); lo = Math.min(lo, r[2]); } return [hi, lo]; }
+function sqHandle(x, y, c, sym){
+  ctx.fillStyle = '#000'; ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.fillRect(x - 6, y - 6, 12, 12); ctx.strokeRect(x - 6, y - 6, 12, 12);
+  ctx.fillStyle = c; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(sym, x, y + 0.5);
+}
+// ---------- rendu ----------
+const cv = $('#overlay'), ctx = cv.getContext('2d');
+const FIBS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
+const FIBC = ['#787b86','#f23645','#ff9800','#4caf50','#089981','#00bcd4','#787b86'];
+const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; };
+function handle(x, y, c){ ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fillStyle = '#000'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = c; ctx.setLineDash([]); ctx.stroke(); }
+function seg(a, b, c, w, dash){ ctx.beginPath(); ctx.setLineDash(dash ? [6, 5] : []); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.strokeStyle = c; ctx.lineWidth = w; ctx.stroke(); ctx.setLineDash([]); }
+function label(txt, x, y, bg, align = 'center'){
+  ctx.font = '12px -apple-system,Segoe UI,Roboto,sans-serif'; const w = ctx.measureText(txt).width + 12;
+  const lx = align === 'center' ? x - w / 2 : x;
+  ctx.fillStyle = bg; ctx.beginPath(); if(ctx.roundRect) ctx.roundRect(lx, y - 10, w, 20, 3); else ctx.rect(lx, y - 10, w, 20); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillText(txt, lx + 6, y + 0.5);
+}
+const far = (a, b) => { const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1; return { x: a.x + dx / L * 2e4, y: a.y + dy / L * 2e4 }; };
+const PL = [];
+function paneFmt(pg, p){ return pg.key === 'main' ? fmt(p) : fmtP(p, 2); }
+function render(d, isSel, g, pg){
+  const P = d.pts.map(p => toXY(p, g, pg)); if(P.some(p => p.y == null || !isFinite(p.x))) return;
+  const [a, b] = P, c = d.color, w = d.w || 2, ds = d.dash;
+  switch(d.type){
+    case 'bars': {
+      if(!d.pat){ const xl = Math.min(a.x, b.x) - g.sp / 2, xr = Math.max(a.x, b.x) + g.sp / 2; ctx.fillStyle = rgba(c, .12); ctx.fillRect(xl, pg.top, xr - xl, pg.h); ctx.strokeStyle = c; ctx.lineWidth = 1; ctx.strokeRect(xl, pg.top, xr - xl, pg.h); break; }
+      const G = patGeo(d, g, pg);
+      if(d.mode === 'line'){ ctx.beginPath(); d.pat.forEach((r, k) => { const x = G.X(k), y = G.Y(r[3]); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.strokeStyle = c; ctx.lineWidth = w; ctx.setLineDash(ds ? [6, 5] : []); ctx.stroke(); ctx.setLineDash([]); }
+      else d.pat.forEach((r, k) => {
+        const x = G.X(k), col = r[3] >= r[0] ? 'rgba(8,153,129,.55)' : 'rgba(242,54,69,.55)', yo = G.Y(r[0]), yc = G.Y(r[3]), bw = Math.max(1, G.w * 0.7);
+        ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, G.Y(r[1])); ctx.lineTo(x, G.Y(r[2])); ctx.stroke();
+        ctx.fillStyle = col; ctx.fillRect(x - bw / 2, Math.min(yo, yc), bw, Math.max(1, Math.abs(yc - yo)));
+      });
+      if(isSel){
+        ctx.setLineDash([4, 4]); ctx.strokeStyle = c; ctx.lineWidth = 1; ctx.strokeRect(G.x1, G.y1, G.x2 - G.x1, G.y2 - G.y1); ctx.setLineDash([]);
+        for(const [, hx, hy] of patHandles(G)){ ctx.fillStyle = '#fff'; ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.fillRect(hx - 5, hy - 5, 10, 10); ctx.strokeRect(hx - 5, hy - 5, 10, 10); }
+        if(drag && drag.hit.d === d && typeof drag.hit.h === 'string') label(`Durée ×${(d.sx || 1).toFixed(2)} · Amplitude ×${(d.sy || 1).toFixed(2)}`, (G.x1 + G.x2) / 2, Math.min(G.y1, G.y2) - 18, c);
+        else label('glisse un carré pour ajuster · ←→ ↑↓ ou molette', (G.x1 + G.x2) / 2, Math.max(G.y1, G.y2) + 18, 'rgba(40,40,40,.9)');
+      }
+      break;
+    }
+    case 'trend': seg(a, b, c, w, ds); break;
+    case 'ext': seg(far(b, a), far(a, b), c, w, ds); break;
+    case 'ray': seg(a, far(a, b), c, w, ds); break;
+    case 'hline': seg({ x: g.off, y: a.y }, { x: g.off + g.pw, y: a.y }, c, w, ds); PL.push([a.y, paneFmt(pg, d.pts[0].p), c, pg]); break;
+    case 'hray': seg(a, { x: g.off + g.pw, y: a.y }, c, w, ds); PL.push([a.y, paneFmt(pg, d.pts[0].p), c, pg]); break;
+    case 'vline': seg({ x: a.x, y: pg.top }, { x: a.x, y: pg.top + pg.h }, c, w, ds); break;
+    case 'rect': {
+      const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y), W = Math.abs(b.x - a.x), H = Math.abs(b.y - a.y);
+      ctx.fillStyle = rgba(c, .14); ctx.fillRect(x, y, W, H); ctx.setLineDash(ds ? [6, 5] : []); ctx.strokeStyle = c; ctx.lineWidth = w; ctx.strokeRect(x, y, W, H); ctx.setLineDash([]); break;
+    }
+    case 'fib': {
+      const xl = Math.min(a.x, b.x), xr = Math.max(a.x, b.x), p1 = d.pts[0].p, p2 = d.pts[1].p;
+      FIBS.forEach((lv, i) => {
+        const pr = p2 + (p1 - p2) * lv, y = pg.top + pg.ser.priceToCoordinate(pr);
+        if(i < FIBS.length - 1){ const y2 = pg.top + pg.ser.priceToCoordinate(p2 + (p1 - p2) * FIBS[i+1]); ctx.fillStyle = rgba(FIBC[i+1], .08); ctx.fillRect(xl, Math.min(y, y2), xr - xl, Math.abs(y2 - y)); }
+        seg({ x: xl, y }, { x: xr, y }, FIBC[i], 1.2);
+        ctx.font = '11px -apple-system,Segoe UI,Roboto,sans-serif'; ctx.fillStyle = FIBC[i]; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+        ctx.fillText(`${lv} (${paneFmt(pg, pr)})`, xl - 6, y);
+      });
+      seg(a, b, rgba(c, .7), 1, true); break;
+    }
+    case 'measure': {
+      const up = d.pts[1].p >= d.pts[0].p, col = up ? '#2962ff' : '#f23645';
+      const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y), W = Math.abs(b.x - a.x), H = Math.abs(b.y - a.y);
+      ctx.fillStyle = rgba(col, .18); ctx.fillRect(x, y, W, H);
+      seg({ x: (a.x + b.x) / 2, y: a.y }, { x: (a.x + b.x) / 2, y: b.y }, col, 1.2); seg({ x: a.x, y: (a.y + b.y) / 2 }, { x: b.x, y: (a.y + b.y) / 2 }, col, 1.2);
+      const dp = d.pts[1].p - d.pts[0].p, pct = dp / d.pts[0].p * 100;
+      const nb = Math.round(idxOfTime(d.pts[1].t) - idxOfTime(d.pts[0].t));
+      const dur = Math.abs(d.pts[1].t - d.pts[0].t), dt = dur >= 86400 ? +(dur / 86400).toFixed(1) + ' j' : dur >= 3600 ? +(dur / 3600).toFixed(1) + ' h' : Math.round(dur / 60) + ' min';
+      label(`${dp >= 0 ? '+' : ''}${paneFmt(pg, dp)} (${pct >= 0 ? '+' : ''}${pct.toFixed(2)} %) · ${nb} barres · ${dt}`, (a.x + b.x) / 2, up ? y - 16 : y + H + 16, col);
+      break;
+    }
+  }
+  if(isSel && !(d.type === 'bars' && d.pat)) P.forEach(p => handle(p.x, p.y, c));
+}
+function paneLegends(g){
+  const i = hoverIdx != null && bars[hoverIdx] ? hoverIdx : bars.length - 1;
+  const f = v => isFinite(v) ? v.toFixed(2) : '∅';
+  // fonds violet / bleu entre les bandes, comme TradingView
+  const band = (k, hi, lo, col) => { const pg = pgCache[k]; if(!pg) return; const y1 = pg.ser.priceToCoordinate(hi), y2 = pg.ser.priceToCoordinate(lo); if(y1 == null || y2 == null) return; ctx.fillStyle = col; ctx.fillRect(g.off, pg.top + y1, g.pw, y2 - y1); };
+  band('rsi', 70, 30, 'rgba(126,87,194,0.1)');
+  band('srsi', 80, 20, 'rgba(33,150,243,0.1)');
+  const items = {
+    wt: [['WT_CROSS_LB', '#d1d4dc', 13], ['10 21 60 53 -60 -53 0', '#b2b5be'], ['60.00', '#ff0000'], ['-60.00', '#008000'], ['53.00', '#ff0000'], ['-53.00', '#008000'], [f(I.wt1 && I.wt1[i]), '#008000'], [f(I.wt2 && I.wt2[i]), '#ff0000'], [f(I.wtd && I.wtd[i]), '#3b5bff']],
+    rsi: [['RSI', '#d1d4dc', 13], ['14 close', '#b2b5be'], [f(I.rsi && I.rsi[i]), '#7e57c2'], [f(I.rsima && I.rsima[i]), '#fdd835']],
+    srsi: [['Stoch RSI', '#d1d4dc', 13], ['3 3 14 14 close', '#b2b5be'], [f(I.k && I.k[i]), '#2962ff'], [f(I.d && I.d[i]), '#ff6d00']],
+  };
+  ctx.textBaseline = 'top'; ctx.textAlign = 'left';
+  for(const k of ['wt', 'rsi', 'srsi']){
+    const pg = pgCache[k]; if(!pg) continue;
+    let x = g.off + 8;
+    for(const [t, c, sz] of items[k]){ ctx.font = `${sz || 12}px -apple-system,Segoe UI,Roboto,sans-serif`; ctx.fillStyle = 'rgba(0,0,0,.75)'; ctx.fillRect(x - 4, pg.top + 3, ctx.measureText(t).width + 8, 18); ctx.fillStyle = c; ctx.fillText(t, x, pg.top + 6); x += ctx.measureText(t).width + 7; }
+  }
+}
+function renderWtDots(g){
+  const pg = pgCache.wt; if(!pg || !I.wt1) return;
+  const n = bars.length, a = Math.max(1, Math.floor((g.off - g.x0) / g.sp) - 1), b = Math.min(n - 1, Math.ceil((g.off + g.pw - g.x0) / g.sp) + 1);
+  const r = Math.max(3, Math.min(5, g.sp * 0.8));
+  ctx.save(); ctx.beginPath(); ctx.rect(g.off, pg.top, g.pw, pg.h); ctx.clip();
+  for(let i = a; i <= b; i++){
+    const s0 = I.wt1[i-1] - I.wt2[i-1], s1 = I.wt1[i] - I.wt2[i];
+    if(!isFinite(s0) || !isFinite(s1) || !((s0 < 0 && s1 >= 0) || (s0 > 0 && s1 <= 0))) continue;
+    const y = pg.ser.priceToCoordinate(I.wt2[i]); if(y == null) continue;
+    ctx.beginPath(); ctx.arc(g.x0 + i * g.sp, pg.top + y, r, 0, 7);
+    ctx.fillStyle = I.wt2[i] - I.wt1[i] > 0 ? '#ff0000' : '#00ff00'; ctx.fill();
+    ctx.lineWidth = Math.max(1.2, r * 0.45); ctx.strokeStyle = '#000'; ctx.stroke();
+  }
+  ctx.restore();
+}
+function frame(){
+  const w = chartEl.clientWidth, h = chartEl.clientHeight, dpr = window.devicePixelRatio || 1;
+  if(cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)){ cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.width = w + 'px'; cv.style.height = h + 'px'; }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  const g = geom();
+  if(g){
+    allPanes();
+    legend.style.left = (g.off + 10) + 'px';
+    renderWtDots(g);
+    paneLegends(g);
+    if(!hidden && drawings.length){
+      PL.length = 0;
+      for(const d of drawings){
+        const pg = pgCache[d.pane || 'main']; if(!pg) continue;
+        ctx.save(); ctx.beginPath(); ctx.rect(g.off, pg.top, g.pw, pg.h); ctx.clip();
+        render(d, d.id === selId, g, pg);
+        ctx.restore();
+      }
+      for(const [y, t, c, pg] of PL) if(y >= pg.top && y <= pg.top + pg.h) label(t, 1, y, c, 'left');
+    }
+    if(state.div) renderDivs(g);
+    renderDailyEdge(g);
+    if(!hidden) renderBells(g);
+  }
+  requestAnimationFrame(frame);
+}
+
+function renderDivs(g){
+  const pm = pgCache.main, pr = pgCache.rsi; if(!pm || !I.divs) return;
+  ctx.font = '11px -apple-system,Segoe UI,Roboto,sans-serif'; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+  for(const d of I.divs){
+    const x1 = g.x0 + d.i1 * g.sp, x2 = g.x0 + d.i2 * g.sp; if(x2 < g.off || x1 > g.off + g.pw || !bars[d.i2]) continue;
+    const bull = d.type === 'bull', col = bull ? '#00e676' : '#ff5252';
+    for(const [pg, v1, v2] of [[pm, bull ? bars[d.i1].low : bars[d.i1].high, bull ? bars[d.i2].low : bars[d.i2].high], pr ? [pr, I.rsi[d.i1], I.rsi[d.i2]] : null].filter(Boolean)){
+      if(!pg) continue;
+      const y1 = pg.ser.priceToCoordinate(v1), y2 = pg.ser.priceToCoordinate(v2); if(y1 == null || y2 == null) continue;
+      ctx.save(); ctx.beginPath(); ctx.rect(g.off, pg.top, g.pw, pg.h); ctx.clip();
+      const o = bull ? 6 : -6;
+      seg({ x: x1, y: pg.top + y1 + o }, { x: x2, y: pg.top + y2 + o }, col, 1.6);
+      if(pg === pm){ const ty = pg.top + y2 + (bull ? 18 : -18); ctx.fillStyle = col; ctx.fillText(bull ? 'Div ▲' : 'Div ▼', x2, ty); }
+      ctx.restore();
+    }
+  }
+}
+function renderDailyEdge(g){
+  if(IV[state.interval] >= 86400 || !bars.length || !bars[0].daily) return;
+  let i = 0; while(i < bars.length && bars[i].daily) i++;
+  if(i >= bars.length) return;
+  const x = g.x0 + (i - 0.5) * g.sp; if(x < g.off || x > g.off + g.pw) return;
+  ctx.save(); ctx.setLineDash([5, 5]); ctx.strokeStyle = 'rgba(255,183,77,.7)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, chartEl.clientHeight - chart.timeScale().height()); ctx.stroke(); ctx.setLineDash([]);
+  ctx.font = '11px -apple-system,Segoe UI,Roboto,sans-serif'; ctx.fillStyle = '#ffb74d'; ctx.textBaseline = 'top';
+  ctx.textAlign = 'right'; ctx.fillText('journalier ◀', x - 6, 30); ctx.textAlign = 'left'; ctx.fillText('▶ ' + (IVLBL[state.interval] || state.interval), x + 6, 30);
+  ctx.restore();
+}
+function renderBells(g){
+  const pm = pgCache.main; if(!pm) return;
+  ctx.font = '13px sans-serif'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  for(const a of alerts){
+    if(!a.active || a.sym !== src.id) continue;
+    let y = null, x = g.off + g.pw - 22;
+    if(a.kind === 'price') y = mainSer.priceToCoordinate(a.level);
+    else if(a.kind === 'draw'){ const lv = drawLevel(a); if(lv != null) y = mainSer.priceToCoordinate(lv); }
+    if(y == null || y < 0 || y > pm.h) continue;
+    if(a.kind === 'price'){ ctx.save(); ctx.beginPath(); ctx.rect(g.off, pm.top, g.pw, pm.h); ctx.clip(); seg({ x: g.off, y: pm.top + y }, { x: g.off + g.pw, y: pm.top + y }, 'rgba(255,193,7,.55)', 1, true); ctx.restore(); }
+    ctx.fillText('🔔', x, pm.top + y);
+  }
+}
+// ---------- sélection ----------
+function segDist(p, a, b){ const dx = b.x - a.x, dy = b.y - a.y, L = dx * dx + dy * dy; let t = L ? ((p.x - a.x) * dx + (p.y - a.y) * dy) / L : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy); }
+function hitTest(x, y, g){
+  if(hidden) return null;
+  const m = { x, y };
+  for(let i = drawings.length - 1; i >= 0; i--){
+    const d = drawings[i], pg = pgCache[d.pane || 'main']; if(!pg || y < pg.top || y > pg.top + pg.h) continue;
+    const P = d.pts.map(p => toXY(p, g, pg)); if(P.some(p => p.y == null)) continue;
+    if(d.type === 'bars' && d.pat && d.id === selId){
+      const G = patGeo(d, g, pg);
+      for(const [k, hx, hy] of patHandles(G)) if(Math.abs(x - hx) < (COARSE ? 18 : 9) && Math.abs(y - hy) < (COARSE ? 18 : 9)) return { d, h: k };
+    }
+    for(let j = 0; j < P.length; j++) if(Math.hypot(P[j].x - x, P[j].y - y) < (COARSE ? 20 : 8)) return { d, h: j };
+    const [a, b] = P, tol = (COARSE ? 14 : 5) + (d.w || 2) / 2; let hit = false;
+    switch(d.type){
+      case 'trend': hit = segDist(m, a, b) < tol; break;
+      case 'ext': hit = segDist(m, far(b, a), far(a, b)) < tol; break;
+      case 'ray': hit = segDist(m, a, far(a, b)) < tol; break;
+      case 'hline': hit = Math.abs(y - a.y) < tol; break;
+      case 'hray': hit = x >= a.x - 4 && Math.abs(y - a.y) < tol; break;
+      case 'vline': hit = Math.abs(x - a.x) < tol; break;
+      case 'bars': { if(!d.pat) break; const G = patGeo(d, g, pg); hit = x >= G.x1 && x <= G.x2 && y >= G.y1 - 4 && y <= G.y2 + 4; break; }
+      default: hit = x >= Math.min(a.x, b.x) - 4 && x <= Math.max(a.x, b.x) + 4 && y >= Math.min(a.y, b.y) - 4 && y <= Math.max(a.y, b.y) + 4;
+    }
+    if(hit) return { d, h: -1 };
+  }
+  return null;
+}
+
+// ---------- souris ----------
+const wrap = $('#wrap');
+const COARSE = matchMedia('(pointer: coarse)').matches;
+if(innerWidth < 900) chart.applyOptions({ leftPriceScale: { minimumWidth: 0 }, layout: { fontSize: 11 } });
+let placing = null, drag = null, captured = false;
+const rel = e => { const r = chartEl.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+const block = e => { e.preventDefault(); e.stopPropagation(); };
+function finishPlacing(){
+  const d = placing && placing.d; placing = null;
+  if(d && d.type === 'bars' && !d.pat){
+    if(!makePattern(d)){ drawings = drawings.filter(x => x !== d); hist.pop(); toast('Sélectionne au moins 2 bougies'); }
+  } else if(d) refineAll(d);
+  save(); setTool('cursor');
+}
+function cancelPlacing(){ if(placing){ drawings = drawings.filter(d => d !== placing.d); hist.pop(); placing = null; } }
+
+wrap.addEventListener('pointerdown', e => {
+  captured = false;
+  if(e.button !== 0) return;
+  const g = geom(); if(!g) return;
+  const { x, y } = rel(e); if(x < g.off || x > g.off + g.pw) return;
+  if(placing){ const ppg = placing.pg; if(e.pointerType !== 'mouse' && ppg) placing.d.pts[1] = snap(fromXY(x, y, g, ppg), x, y, g, ppg); finishPlacing(); captured = true; return block(e); }
+  if(pickReplay){ pickReplay = false; chartEl.classList.remove('place'); startReplay(Math.max(20, Math.min(bars.length - 2, Math.round((x - g.x0) / g.sp)))); captured = true; return block(e); }
+  const pg = paneAt(y); if(!pg) return;
+  if(tool !== 'cursor'){
+    const pt = snap(fromXY(x, y, g, pg), x, y, g, pg);
+    pushHist();
+    if(tool === 'bars' && pg.key !== 'main'){ toast('Le motif de barres se trace sur le graphique des prix'); return block(e); }
+    const d = { id: uid(), v: 2, type: tool, pane: pg.key, color: style.color, w: style.w, dash: style.dash, pts: [pt] };
+    if(NPTS[tool] === 2) d.pts.push({ ...pt });
+    drawings.push(d); selId = d.id;
+    if(NPTS[tool] === 1) finishPlacing(); else placing = { d, pg, sx: x, sy: y };
+    captured = true; return block(e);
+  }
+  const hit = hitTest(x, y, g);
+  if(hit){
+    selId = hit.d.id; pushHist(); renderTools();
+    const hpg = pgCache[hit.d.pane || 'main'];
+    chartEl.classList.add('grabbing');
+    drag = { G0: hit.d.type === 'bars' && hit.d.pat ? patGeo(hit.d, g, hpg) : null, osx: hit.d.sx || 1, osy: hit.d.sy || 1, hit, pg: hpg, l0: (x - g.x0) / g.sp, p0: hpg.ser.coordinateToPrice(y - hpg.top), orig: hit.d.pts.map(p => ({ l: idxOfTime(p.t), p: p.p })), moved: false };
+    captured = true; return block(e);
+  }
+  if(selId){ selId = null; renderTools(); }
+}, true);
+['mousedown', 'touchstart'].forEach(ev => wrap.addEventListener(ev, e => { if(captured) e.stopPropagation(); }, true));
+
+window.addEventListener('pointermove', e => {
+  const g = geom(); if(!g) return;
+  const { x, y } = rel(e);
+  if(placing){ placing.d.pts[1] = snap(fromXY(x, y, g, placing.pg), x, y, g, placing.pg); return; }
+  if(drag){
+    drag.moved = true; const d = drag.hit.d, pg = drag.pg;
+    if(typeof drag.hit.h === 'string'){
+      const h = drag.hit.h, G0 = drag.G0, W0 = G0.x2 - G0.x1;
+      if(h.includes('e')) d.sx = Math.max(0.05, drag.osx * Math.max(8, x - G0.x1) / W0);
+      if(h.includes('w')){ const nx = Math.min(x, G0.x2 - 8); d.sx = Math.max(0.05, drag.osx * (G0.x2 - nx) / W0); d.pts[0].t = timeOfIdx((nx - g.x0) / g.sp); }
+      if(h.includes('n') || h.includes('s')){
+        const top = Math.min(G0.y1, G0.y2), bot = Math.max(G0.y1, G0.y2), P = yy => pg.ser.coordinateToPrice(yy - pg.top);
+        const yT = h.includes('n') ? Math.min(y, bot - 8) : top, yB = h.includes('s') ? Math.max(y, top + 8) : bot;
+        const [hi, lo] = patRange(d); patFit(d, hi, P(yT), lo, P(yB));
+      }
+    }
+    else if(drag.hit.h >= 0) d.pts[drag.hit.h] = snap(fromXY(x, y, g, pg), x, y, g, pg);
+    else {
+      const dl = (x - g.x0) / g.sp - drag.l0, p1 = pg.ser.coordinateToPrice(y - pg.top);
+      // sur l'échelle log, on déplace en pourcentage pour garder la forme
+      d.pts = drag.orig.map(o => ({ t: timeOfIdx(o.l + dl), p: state.log && pg.key === 'main' ? o.p * p1 / drag.p0 : o.p + p1 - drag.p0 }));
+    }
+    return;
+  }
+  if(tool === 'cursor' && e.target.closest && e.target.closest('#wrap')){ const h = hitTest(x, y, g); chartEl.classList.toggle('hov', !!h && h.h < 0); chartEl.classList.toggle('hovpt', !!h && h.h >= 0); const rs = h && typeof h.h === 'string' ? ({ n: 'ns', s: 'ns', e: 'ew', w: 'ew', ne: 'nesw', sw: 'nesw', nw: 'nwse', se: 'nwse' })[h.h] : ''; ['ns', 'ew', 'nesw', 'nwse'].forEach(k => chartEl.classList.toggle('rs-' + k, rs === k)); }
+});
+window.addEventListener('pointerup', e => {
+  if(drag){ if(!drag.moved) hist.pop(); else refineAll(drag.hit.d); drag = null; save(); chartEl.classList.remove('grabbing'); }
+  if(placing){ const { x, y } = rel(e); if(Math.hypot(x - placing.sx, y - placing.sy) > 6) finishPlacing(); }
+  captured = false;
+});
+wrap.addEventListener('contextmenu', e => {
+  const g = geom(); if(!g) return; const { x, y } = rel(e);
+  if(placing){ e.preventDefault(); cancelPlacing(); setTool('cursor'); return; }
+  if(COARSE){ e.preventDefault(); return; }
+  const hit = hitTest(x, y, g);
+  if(hit){ e.preventDefault(); pushHist(); drawings = drawings.filter(d => d !== hit.d); selId = null; save(); renderTools(); }
+});
+const KEYS = { b:'bars', t:'trend', e:'ext', y:'ray', h:'hline', j:'hray', v:'vline', r:'rect', f:'fib', m:'measure' };
+document.addEventListener('keydown', e => {
+  if(e.target.matches('input, textarea, select')) return;
+  if(e.key === 'Escape'){ cancelPlacing(); setTool('cursor'); selId = null; return; }
+  if((e.key === 'Delete' || e.key === 'Backspace') && selId){ pushHist(); drawings = drawings.filter(d => d.id !== selId); selId = null; save(); renderTools(); e.preventDefault(); return; }
+  if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z'){ undo(); e.preventDefault(); return; }
+  if(replay && e.shiftKey && e.key === 'ArrowRight'){ stepReplay(1); e.preventDefault(); return; }
+  if(replay && e.shiftKey && e.key === 'ArrowLeft'){ stepReplay(-1); e.preventDefault(); return; }
+  if(replay && e.key === ' '){ togglePlay(); e.preventDefault(); return; }
+  const sp = sel();
+  if(sp && sp.type === 'bars' && sp.pat && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key) && !e.altKey){
+    const f = e.shiftKey ? 1.01 : 1.05; pushHist();
+    if(e.key === 'ArrowRight') sp.sx = (sp.sx || 1) * f; if(e.key === 'ArrowLeft') sp.sx = Math.max(0.05, (sp.sx || 1) / f);
+    if(e.key === 'ArrowUp' || e.key === 'ArrowDown') patScaleY(sp, e.key === 'ArrowUp' ? f : 1 / f);
+    save(); e.preventDefault(); return;
+  }
+  if(!e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'a' && selId){ alertOnSelected(); e.preventDefault(); return; }
+  if(e.altKey){
+    const k = e.code && e.code.startsWith('Key') ? e.code.slice(3).toLowerCase() : e.key.toLowerCase();
+    if(KEYS[k]){ setTool(KEYS[k]); e.preventDefault(); }
+  }
+});
+
+// Amplitude autour du milieu du motif (le motif grandit/rétrécit sans glisser vers le haut ou le bas)
+function patScaleY(d, f){
+  const g = geom(), pg = pgCache.main; if(!g || !pg) return;
+  const G = patGeo(d, g, pg), top = Math.min(G.y1, G.y2), bot = Math.max(G.y1, G.y2), mid = (top + bot) / 2, half = Math.max(4, (bot - top) / 2 * f);
+  const [hi, lo] = patRange(d), P = yy => pg.ser.coordinateToPrice(yy - pg.top);
+  patFit(d, hi, P(mid - half), lo, P(mid + half));
+}
+// Molette sur le motif sélectionné : hauteur ; Maj+molette : largeur (au lieu de zoomer le graphique)
+wrap.addEventListener('wheel', e => {
+  const d = sel(); if(!d || d.type !== 'bars' || !d.pat) return;
+  const g = geom(), pg = pgCache.main; if(!g || !pg) return;
+  const { x, y } = rel(e), G = patGeo(d, g, pg);
+  if(x < G.x1 - 10 || x > G.x2 + 10 || y < Math.min(G.y1, G.y2) - 10 || y > Math.max(G.y1, G.y2) + 10) return;
+  e.preventDefault(); e.stopPropagation();
+  const f = (e.deltaY || e.deltaX) < 0 ? 1.04 : 1 / 1.04;
+  if(e.shiftKey) d.sx = Math.max(0.05, (d.sx || 1) * f); else patScaleY(d, f);
+  clearTimeout(wrap._ws); wrap._ws = setTimeout(save, 300);
+}, { capture: true, passive: false });
+
+// ---------- capture ----------
+$('#shot').onclick = () => {
+  const s = chart.takeScreenshot(); const c = document.createElement('canvas'); c.width = s.width; c.height = s.height;
+  const x = c.getContext('2d'); x.drawImage(s, 0, 0); x.drawImage(cv, 0, 0, s.width, s.height);
+  c.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `${src.id.replace('/', '-')}_${state.interval}_${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); });
+};
+function toast(m, ms = 3000, big = false){ const t = $('#toast'); t.textContent = m; t.classList.toggle('big', big); t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), ms); }
+
+// =====================================================================
+// ALERTES
+// =====================================================================
+let alerts = LS.get('alerts', []), alertLog = LS.get('alertlog', []);
+const saveAlerts = () => LS.set('alerts', alerts);
+const precOf = p => p >= 10 ? 2 : p >= 1 ? 4 : p >= 0.01 ? 5 : p >= 0.0001 ? 7 : 9;
+const fmtAuto = v => v == null || !isFinite(v) ? '—' : fmtBig(v, precOf(Math.abs(v)));
+const COND = {
+  wt_up_os:   { label: 'WT croisement haussier en survente (sous -53)', f: (o, j) => xUp(o.wt1, o.wt2, j) && o.wt1[j] < -53 },
+  wt_dn_ob:   { label: 'WT croisement baissier en surachat (au-dessus de 53)', f: (o, j) => xDn(o.wt1, o.wt2, j) && o.wt1[j] > 53 },
+  wt_up:      { label: 'WT croisement haussier (point vert)', f: (o, j) => xUp(o.wt1, o.wt2, j) },
+  wt_dn:      { label: 'WT croisement baissier (point rouge)', f: (o, j) => xDn(o.wt1, o.wt2, j) },
+  rsi_lt30:   { label: 'RSI passe sous 30', f: (o, j) => o.rsi[j-1] >= 30 && o.rsi[j] < 30 },
+  rsi_gt70:   { label: 'RSI passe au-dessus de 70', f: (o, j) => o.rsi[j-1] <= 70 && o.rsi[j] > 70 },
+  rsi_x_ma:   { label: 'RSI croise sa moyenne (jaune)', f: (o, j) => xUp(o.rsi, o.rsima, j) || xDn(o.rsi, o.rsima, j) },
+  srsi_up_os: { label: 'Stoch RSI croisement haussier sous 20', f: (o, j) => xUp(o.k, o.d, j) && o.k[j] < 20 },
+  srsi_dn_ob: { label: 'Stoch RSI croisement baissier au-dessus de 80', f: (o, j) => xDn(o.k, o.d, j) && o.k[j] > 80 },
+  div_bull:   { label: 'Divergence RSI haussière', f: (o, j) => o.divs.some(d => d.type === 'bull' && d.i2 === j - PIV) },
+  div_bear:   { label: 'Divergence RSI baissière', f: (o, j) => o.divs.some(d => d.type === 'bear' && d.i2 === j - PIV) },
+};
+function xUp(a, b, j){ return a[j-1] <= b[j-1] && a[j] > b[j]; }
+function xDn(a, b, j){ return a[j-1] >= b[j-1] && a[j] < b[j]; }
+function drawLevel(a){
+  const list = a.sym === src.id ? drawings : LS.get('draw:' + a.sym, []);
+  const d = list.find(x => x.id === a.drawId); if(!d) return null;
+  const now = Date.now() / 1000, [p1, p2] = d.pts;
+  if(d.type === 'hline') return p1.p;
+  if(d.type === 'hray') return now >= p1.t ? p1.p : null;
+  if(!p2 || p2.t === p1.t) return null;
+  const f = (now - p1.t) / (p2.t - p1.t);
+  if((d.type === 'trend' || d.type === 'ray') && f < 0) return null; // une droite s'étend vers la droite pour l'alerte
+  return a.log ? Math.exp(Math.log(p1.p) + f * (Math.log(p2.p) - Math.log(p1.p))) : p1.p + f * (p2.p - p1.p);
+}
+const lastPx = {};
+function checkPrice(sym, px){
+  if(!isFinite(px)) return;
+  for(const a of alerts){
+    if(!a.active || a.sym !== sym || a.kind === 'ind') continue;
+    const lvl = a.kind === 'price' ? a.level : drawLevel(a);
+    const prev = lastPx[a.id]; lastPx[a.id] = px;
+    if(lvl == null || prev == null || prev === px) continue;
+    const up = prev < lvl && px >= lvl, dn = prev > lvl && px <= lvl;
+    if((a.op === 'cross' && (up || dn)) || (a.op === 'above' && up) || (a.op === 'below' && dn))
+      fire(a, `${sym} ${up ? (a.kind === 'draw' ? 'passe au-dessus de ta droite' : 'passe au-dessus du niveau') : (a.kind === 'draw' ? 'passe sous ta droite' : 'passe sous le niveau')} (${fmtAuto(lvl)}) · prix ${fmtAuto(px)}`);
+  }
+}
+let audio = null;
+document.addEventListener('pointerdown', () => { try{ if(!audio) audio = new (window.AudioContext || window.webkitAudioContext)(); if(audio.state === 'suspended') audio.resume(); }catch(e){} }, { capture: true });
+function beep(){
+  try{ if(!audio) return; const t = audio.currentTime;
+    [[880, 0], [1320, .18], [880, .36]].forEach(([f, d]) => { const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = f; o.type = 'sine'; g.gain.setValueAtTime(.0001, t + d); g.gain.exponentialRampToValueAtTime(.25, t + d + .02); g.gain.exponentialRampToValueAtTime(.0001, t + d + .16); o.connect(g).connect(audio.destination); o.start(t + d); o.stop(t + d + .18); });
+  }catch(e){}
+}
+let flashT = null;
+function flashTitle(m){ clearInterval(flashT); let n = 0; const orig = document.title; flashT = setInterval(() => { document.title = n++ % 2 ? orig : '🔔 ' + m; if(n > 20){ clearInterval(flashT); document.title = orig; } }, 800); }
+function fire(a, msg){
+  a.last = Date.now(); if(a.once) a.active = false; saveAlerts();
+  alertLog.unshift({ at: Date.now(), msg }); alertLog = alertLog.slice(0, 60); LS.set('alertlog', alertLog);
+  toast('🔔 ' + msg, 10000, true); beep(); flashTitle(msg);
+  try{ if('Notification' in window && Notification.permission === 'granted') new Notification('Alerte · ' + a.sym, { body: msg }); }catch(e){}
+  renderAlerts();
+}
+function askNotif(){ try{ if('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); }catch(e){} }
+function addAlert(a){ a.id = uid(); a.active = true; a.created = Date.now(); alerts.push(a); saveAlerts(); askNotif(); renderAlerts(); toast('Alerte créée'); }
+function alertOnSelected(){
+  const d = sel();
+  if(!d || (d.pane || 'main') !== 'main' || !['hline', 'hray', 'trend', 'ext', 'ray'].includes(d.type)){ toast('Sélectionne d\'abord une droite ou une ligne horizontale sur le graphique des prix'); return; }
+  addAlert({ kind: 'draw', sym: src.id, drawId: d.id, op: 'cross', log: state.log, once: $('#alOnce').checked });
+}
+function parseLevel(v){
+  v = String(v).trim().replace(/\s/g, '').replace(',', '.'); const m = v.match(/^([\d.]+)\s*(T|MD|M|K)?$/i); if(!m) return NaN;
+  const mult = { T: 1e12, MD: 1e9, M: 1e6, K: 1e3 }[(m[2] || '').toUpperCase()] || 1; return parseFloat(m[1]) * mult;
+}
+function alertDesc(a){
+  if(a.kind === 'price') return `Prix ${{ cross: 'croise', above: 'passe au-dessus de', below: 'passe sous' }[a.op]} ${fmtAuto(a.level)}`;
+  if(a.kind === 'draw'){ const d = (a.sym === src.id ? drawings : LS.get('draw:' + a.sym, [])).find(x => x.id === a.drawId); return d ? `Prix croise ta droite (actuellement ${fmtAuto(drawLevel(a))})` : 'Droite supprimée'; }
+  return `${COND[a.cond] ? COND[a.cond].label : a.cond} · ${IVLBL[a.iv] || a.iv}`;
+}
+function renderAlerts(){
+  $('#alList').innerHTML = alerts.length ? alerts.map(a => `<div class="al ${a.active ? '' : 'off'}"><span>${a.kind === 'ind' ? '📈' : a.kind === 'draw' ? '📐' : '🔔'}</span><span><b>${a.sym}</b><br>${alertDesc(a)}${a.active ? '' : '<br><span class="m">déclenchée · <a href="#" data-re="' + a.id + '" style="color:var(--acc)">réactiver</a></span>'}${a.once ? '' : '<br><span class="m">à chaque fois</span>'}</span><span class="x" data-rm="${a.id}">×</span></div>`).join('') : '<div class="tip">Aucune alerte.</div>';
+  $('#alLog').innerHTML = alertLog.length ? alertLog.map(l => `<div class="lg"><b>${new Date(l.at).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</b>${l.msg}</div>`).join('') : '<div class="tip">Rien pour l\'instant.</div>';
+}
+$('#alList').addEventListener('click', e => {
+  const rm = e.target.closest('[data-rm]'); if(rm){ alerts = alerts.filter(a => a.id !== rm.dataset.rm); saveAlerts(); renderAlerts(); return; }
+  const re = e.target.closest('[data-re]'); if(re){ e.preventDefault(); const a = alerts.find(a => a.id === re.dataset.re); if(a){ a.active = true; a.created = Date.now(); delete lastPx[a.id]; saveAlerts(); renderAlerts(); } }
+});
+$('#alCond').innerHTML = Object.entries(COND).map(([k, c]) => `<option value="${k}">${c.label}</option>`).join('');
+$('#alIv').innerHTML = IVS.map(([k]) => `<option value="${k}">${IVLBL[k] || k}</option>`).join('');
+$('#alType').onchange = () => { const ind = $('#alType').value === 'ind'; $('#alPriceRow').style.display = ind ? 'none' : 'flex'; $('#alIndRow').style.display = ind ? 'flex' : 'none'; };
+function renderAlertForm(){ $('#alSym').textContent = src.id; $('#alIv').value = state.interval; if(bars.length) $('#alLevel').placeholder = 'ex. ' + fmtAuto(bars[bars.length - 1].close); }
+$('#alAdd').onclick = () => {
+  const once = $('#alOnce').checked;
+  if($('#alType').value === 'ind') return addAlert({ kind: 'ind', sym: src.id, iv: $('#alIv').value, cond: $('#alCond').value, once });
+  const lv = parseLevel($('#alLevel').value);
+  if(!isFinite(lv) || lv <= 0){ toast('Niveau invalide (ex. 0,00001234 ou 564481T)'); return; }
+  addAlert({ kind: 'price', sym: src.id, op: $('#alOp').value, level: lv, once }); $('#alLevel').value = '';
+};
+// Données multi-UT partagées (tableau Multi-UT + alertes d'indicateurs)
+const snapCache = {};
+async function snapshot(spec, iv){
+  const key = spec + '|' + iv, c = snapCache[key];
+  if(c && Date.now() - c.at < 50e3) return c.data;
+  const s2 = makeSource(spec); if(s2.calib) await getCalib();
+  const arrs = await Promise.all(s2.legs.map(l => fetchKlines(l, iv, 0, 500)));
+  const bs = merge(s2, arrs), data = { bars: bs, ind: computeOn(bs), sh: shift() };
+  snapCache[key] = { at: Date.now(), data }; return data;
+}
+async function checkIndAlerts(){
+  const groups = {};
+  for(const a of alerts) if(a.active && a.kind === 'ind') (groups[a.sym + '|' + a.iv] = groups[a.sym + '|' + a.iv] || []).push(a);
+  for(const key in groups){
+    const [sym, iv] = key.split('|');
+    try{
+      const { bars: bs, ind, sh } = await snapshot(sym, iv);
+      const j = bs.length - 2; if(j < 2) continue;
+      const closeAt = bs[j].time - sh + IV[iv];
+      for(const a of groups[key]){
+        if(a.lastBar === bs[j].time || closeAt * 1000 < a.created) continue;
+        if(COND[a.cond] && COND[a.cond].f(ind, j)){ a.lastBar = bs[j].time; fire(a, `${sym} ${IVLBL[iv] || iv} : ${COND[a.cond].label}`); }
+      }
+    }catch(e){}
+  }
+}
+setInterval(checkIndAlerts, 60e3); setTimeout(checkIndAlerts, 8e3);
+
+// =====================================================================
+// MULTI-UT
+// =====================================================================
+const MTF = ['15m', '1h', '4h', '1d', '1w'];
+async function refreshMTF(){
+  const id = src.id;
+  const rows = await Promise.all(MTF.map(iv => snapshot(id, iv).then(s => [iv, s]).catch(() => [iv, null])));
+  if(id !== src.id) return;
+  $('#mtfTitle').textContent = id + ' · toutes les UT';
+  $('#mtfBody').innerHTML = rows.map(([iv, sn]) => {
+    if(!sn || sn.bars.length < 30) return `<tr data-iv="${iv}"><td>${IVLBL[iv] || iv}</td><td colspan="4" class="m">—</td></tr>`;
+    const o = sn.ind, n = sn.bars.length - 1;
+    const rsi = o.rsi[n], k = o.k[n], d = o.d[n], w1 = o.wt1[n], w2 = o.wt2[n];
+    let x = n; while(x > 1 && Math.sign(o.wt1[x] - o.wt2[x]) === Math.sign(o.wt1[x-1] - o.wt2[x-1])) x--;
+    const wUp = w1 > w2, since = n - x + 1;
+    const rsiC = rsi >= 70 ? 'r' : rsi <= 30 ? 'g' : '', stUp = k > d;
+    const score = (rsi <= 30 ? 1 : rsi >= 70 ? -1 : 0) + (stUp ? 1 : -1) + (wUp ? 1 : -1) + (w1 < -53 ? 1 : w1 > 53 ? -1 : 0);
+    const div = o.divs.filter(v => v.i2 >= n - 20).pop();
+    const bias = score >= 2 ? '<span class="pill gbg">▲ haussier</span>' : score <= -2 ? '<span class="pill rbg">▼ baissier</span>' : '<span class="pill mbg">neutre</span>';
+    return `<tr data-iv="${iv}" class="${iv === state.interval ? 'cur' : ''}"><td>${IVLBL[iv] || iv}</td>` +
+      `<td class="${rsiC}">${rsi.toFixed(1)}</td>` +
+      `<td class="${stUp ? 'g' : 'r'}">${stUp ? '▲' : '▼'} ${k.toFixed(0)}</td>` +
+      `<td class="${wUp ? 'g' : 'r'}">${wUp ? '▲' : '▼'} ${since}b ${w1 < -53 || w1 > 53 ? '<b>!</b>' : ''}</td>` +
+      `<td>${bias}${div ? ` <span class="${div.type === 'bull' ? 'g' : 'r'}" title="Divergence récente">D</span>` : ''}</td></tr>`;
+  }).join('');
+}
+$('#mtfBody').addEventListener('click', e => { const r = e.target.closest('[data-iv]'); if(r && r.dataset.iv !== state.interval){ state.interval = r.dataset.iv; load(); } });
+setInterval(() => { if($('#tab-mtf').classList.contains('on')) refreshMTF(); }, 60e3);
+
+// =====================================================================
+// ONGLETS, DIVERGENCES, COMPTE À REBOURS, SAUVEGARDE
+// =====================================================================
+document.querySelector('.tabs').addEventListener('click', e => {
+  const b = e.target.closest('[data-tab]'); if(!b) return;
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'tab-' + b.dataset.tab));
+  if(b.dataset.tab === 'mtf') refreshMTF();
+  if(b.dataset.tab === 'alertes'){ renderAlertForm(); renderAlerts(); }
+  if(b.dataset.tab === 'ia') aiShow();
+});
+state.div = LS.get('div2', false);
+const divBtn = $('#divBtn'); divBtn.classList.toggle('on', state.div);
+divBtn.onclick = () => { state.div = !state.div; LS.set('div2', state.div); divBtn.classList.toggle('on', state.div); };
+const pad = n => String(n).padStart(2, '0');
+setInterval(() => {
+  const el = $('#cd'), last = bars[bars.length - 1]; if(!last){ el.textContent = ''; return; }
+  if(replay){ el.textContent = 'REPLAY'; return; }
+  const t0 = last.time - shift(); let nc;
+  if(state.interval === '1M'){ const d = new Date(t0 * 1000); nc = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) / 1000; } else nc = t0 + IV[state.interval];
+  let r = Math.max(0, Math.round(nc - Date.now() / 1000)); const dd = Math.floor(r / 86400); r %= 86400;
+  el.textContent = 'Clôture dans ' + (dd ? dd + 'j ' : '') + pad(Math.floor(r / 3600)) + ':' + pad(Math.floor(r % 3600 / 60)) + ':' + pad(r % 60);
+}, 1000);
+$('#bkExp').onclick = () => {
+  const o = {}; for(let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if(k.startsWith('tvbis:') && k !== 'tvbis:calib' && k !== 'tvbis:ai') o[k] = localStorage.getItem(k); }
+  const blob = new Blob([JSON.stringify({ app: 'graphique-2.0', at: new Date().toISOString(), data: o })], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'sauvegarde-graphique-' + new Date().toISOString().slice(0, 10) + '.json'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+};
+$('#bkImpBtn').onclick = () => $('#bkImp').click();
+$('#bkImp').onchange = async e => {
+  const f = e.target.files[0]; if(!f) return;
+  try{ const j = JSON.parse(await f.text()); if(!j.data) throw 0; for(const [k, v] of Object.entries(j.data)) if(k.startsWith('tvbis:')) localStorage.setItem(k, v); toast('Sauvegarde restaurée'); setTimeout(() => location.reload(), 600); }
+  catch(err){ toast('Fichier de sauvegarde illisible'); }
+};
+
+// Import CSV d'historique : format CoinGecko (snapped_at,price,market_cap,total_volume) ou OHLC classique
+function parseHistCSV(txt){
+  const lines = txt.trim().split(/\r?\n/), sep = (lines[0].match(/;/g) || []).length > (lines[0].match(/,/g) || []).length ? ';' : ',';
+  const head = lines[0].split(sep).map(h => h.trim().toLowerCase().replace(/"/g, ''));
+  const col = re => head.findIndex(h => re.test(h));
+  const it = Math.max(0, col(/snapped|date|time/)), io = col(/^open|ouv/), ih = col(/^high|haut/), il = col(/^low|bas/), ic = col(/^close|^price|clô|clo|dernier|prix/), iv = col(/vol/);
+  if(ic < 0) throw new Error('colonne de prix introuvable');
+  const num = x => x == null ? NaN : +String(x).replace(/"/g, '').replace(/\s/g, '').replace(sep === ';' ? ',' : /(?!)/, '.');
+  const rows = new Map();
+  for(const ln of lines.slice(1)){
+    const c = ln.split(sep); if(c.length < 2) continue;
+    let raw = (c[it] || '').replace(/"/g, '').trim().replace(' UTC', 'Z').replace(' ', 'T');
+    const fr = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if(fr) raw = `${fr[3]}-${fr[2].padStart(2, '0')}-${fr[1].padStart(2, '0')}`;
+    let t = /^\d+$/.test(raw) ? +raw : Date.parse(/T|Z/.test(raw) ? raw : raw + 'T00:00:00Z') / 1000; if(t > 1e12) t /= 1000;
+    const cl = num(c[ic]); if(!isFinite(t) || !(cl > 0)) continue;
+    t = Math.floor(t / 86400) * 86400;
+    rows.set(t, [t, num(c[io]), num(c[ih]), num(c[il]), cl, num(c[iv])]);
+  }
+  const out = [...rows.values()].sort((a, b) => a[0] - b[0]);
+  for(let i = 0; i < out.length; i++){
+    const r = out[i], prev = i ? out[i-1][4] : r[4];
+    if(!(r[1] > 0)) r[1] = prev;                          // CoinGecko : pas d'ouverture → clôture de la veille
+    if(!(r[2] > 0)) r[2] = Math.max(r[1], r[4]);
+    if(!(r[3] > 0)) r[3] = Math.min(r[1], r[4]);
+    r[5] = isFinite(r[5]) ? (io < 0 ? r[5] / r[4] : r[5]) : 0; // volume CoinGecko en $ → en unités
+  }
+  return out;
+}
+function renderHist(){
+  const items = [];
+  for(let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if(k.startsWith('tvbis:hist:')){ const d = LS.get(k.slice(6), []); if(d.length) items.push(`<b>${k.slice(11)}</b> : ${new Date(d[0][0] * 1000).toLocaleDateString('fr-FR')} → ${new Date(d[d.length-1][0] * 1000).toLocaleDateString('fr-FR')} (${d.length} jours) · <a href="#" data-hdel="${k.slice(11)}" style="color:var(--dn)">retirer</a>`); } }
+  $('#hiList').innerHTML = '<b>SHIB</b> : 01/08/2020 → 10/05/2021 intégré d\'office<br>' + (items.join('<br>') || '');
+}
+$('#hiBtn').onclick = () => $('#hiFile').click();
+$('#hiFile').onchange = async e => {
+  const f = e.target.files[0]; if(!f) return; e.target.value = '';
+  try{
+    const d = parseHistCSV(await f.text()); if(d.length < 10) throw new Error('trop peu de lignes lisibles');
+    const coin = $('#hiCoin').value.trim().toUpperCase() || 'SHIB';
+    LS.set('hist:' + coin, d); renderHist();
+    toast(`${coin} : ${d.length} jours importés, à partir du ${new Date(d[0][0] * 1000).toLocaleDateString('fr-FR')}`, 5000);
+    Object.keys(snapCache).forEach(k => delete snapCache[k]);
+    if(IV[state.interval] >= 86400) load();
+  }catch(err){ toast('CSV illisible : ' + err.message, 5000); }
+};
+$('#hiList').addEventListener('click', e => { const a = e.target.closest('[data-hdel]'); if(a){ e.preventDefault(); try{ localStorage.removeItem('tvbis:hist:' + a.dataset.hdel); }catch(x){} renderHist(); } });
+renderHist();
+
+// =====================================================================
+// HISTORIQUE ON-CHAIN : paire Uniswap V2 SHIB/WETH, événements Sync (réserves après chaque échange)
+// prix SHIB en ETH = réserve WETH / réserve SHIB, converti en dollars avec ETHUSDT 1h de Binance
+// =====================================================================
+const OC = { pair: '0x811beed0119b4afce20d2583eb608c6f7af1954f', sync: '0x1c411e9a96e071241c2f21f7726b17ae89e3cab4c78be50e062b03a9fffbbad1',
+  shib: '95ad61b0a150d79219dcf64e1e6cc01f0b64c4ce', startBlock: 10569013, cutoff: 1620691200 };
+const RPCS = ['https://rpcfree.com/ethereum-rpc', 'https://rpc.mevblocker.io', 'https://eth.merkle.io', 'https://eth.llamarpc.com', 'https://eth.drpc.org', 'https://cloudflare-eth.com', 'https://rpc.nodeflare.app/eth/public'];
+let oncMap = null, oncKeys = null, oncRun = false, oncDone = false, rpcIdx = 0;
+const oncReady = () => oncDone && oncKeys && oncKeys.length > 0;
+function idb(){ return new Promise((res, rej) => { const r = indexedDB.open('graphique', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function idbGet(k){ const db = await idb(); return new Promise((res, rej) => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
+async function idbSet(k, v){ const db = await idb(); return new Promise((res, rej) => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = () => res(); t.onerror = () => rej(t.error); }); }
+const hex = n => '0x' + n.toString(16);
+const rpcList = () => { const u = ($('#ocRpc').value || '').trim(); return u ? [u, ...RPCS] : RPCS; };
+const isRange = m => /range|limit|too many|exceed|more than|size|10000|too large|timeout|timed out/i.test(m);
+async function rpcCall(method, params){
+  const list = rpcList(); let last = '';
+  for(let tries = 0; tries < list.length * 2; tries++){
+    const url = list[rpcIdx % list.length];
+    try{
+      const ctrl = new AbortController(), to = setTimeout(() => ctrl.abort(), 30000);
+      const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: ctrl.signal });
+      clearTimeout(to);
+      if(r.status === 429){ await new Promise(z => setTimeout(z, 1500)); last = 'limite de débit'; rpcIdx++; continue; }
+      if(!r.ok){ last = 'HTTP ' + r.status; rpcIdx++; continue; }
+      const j = await r.json();
+      if(j.error){ const m = j.error.message || JSON.stringify(j.error); if(method === 'eth_getLogs' && isRange(m)){ const e = new Error(m); e.range = true; throw e; } last = m; rpcIdx++; continue; }
+      if(j.result == null){ last = 'réponse vide (historique non servi)'; rpcIdx++; continue; }
+      return j.result;
+    }catch(e){ if(e.range) throw e; last = e.name === 'AbortError' ? 'délai dépassé' : (e.message || 'réseau'); if(method === 'eth_getLogs' && last === 'délai dépassé'){ const x = new Error(last); x.range = true; throw x; } rpcIdx++; }
+  }
+  throw new Error('aucun accès Ethereum n\'a répondu (' + last + ')');
+}
+const tsCache = new Map();
+async function blockTs(n){ if(tsCache.has(n)) return tsCache.get(n); const b = await rpcCall('eth_getBlockByNumber', [hex(n), false]); const t = parseInt(b.timestamp, 16); tsCache.set(n, t); return t; }
+async function ethHours(){
+  const m = new Map(); let st = 1596153600;
+  while(st < OC.cutoff + 86400){ const a = await fetchRange('ETHUSDT', '1h', st * 1000, (st + 999 * 3600) * 1000); if(!a.length) break; for(const b of a) m.set(b.time, [b.open, b.close]); st = a[a.length - 1].time + 3600; }
+  return m;
+}
+function ethAt(m, t){ const h = Math.floor(t / 3600) * 3600, v = m.get(h) || m.get(h - 3600); if(!v) return NaN; const f = (t - h) / 3600; return v[0] + (v[1] - v[0]) * Math.min(1, Math.max(0, f)); }
+function oncSetInfo(t){ $('#ocInfo').innerHTML = t; }
+async function oncLoad(){
+  try{
+    const st = await idbGet('onchain:SHIB');
+    if(st && st.mins && st.mins.length){
+      if(st.done){ oncMap = new Map(st.mins.map(r => [r[0], r.slice(1)])); oncKeys = [...oncMap.keys()].sort((a, b) => a - b); oncDone = true; }
+      oncSetInfo(st.done ? `✅ Reconstruit : ${st.mins.length.toLocaleString('fr-FR')} minutes d'échanges, du ${new Date(st.mins[0][0] * 60000).toLocaleDateString('fr-FR')} au ${new Date(st.mins[st.mins.length - 1][0] * 60000).toLocaleDateString('fr-FR')}.` : `⏸ En pause à ${Math.round(Math.min(1, (st.ts - 1596240000) / (OC.cutoff - 1596240000)) * 100)} % — clique pour reprendre.`);
+      $('#ocBtn').textContent = st.done ? 'Reconstruire à nouveau' : 'Reprendre la reconstruction';
+    } else oncSetInfo('Pas encore reconstruit.');
+  }catch(e){ oncSetInfo('Stockage du navigateur indisponible : ' + e.message); }
+}
+async function buildOnchain(restart){
+  if(oncRun) return; oncRun = true; $('#ocBtn').disabled = true;
+  const stat = t => { $('#ocStat').textContent = t; };
+  try{
+    let st = restart ? null : await idbGet('onchain:SHIB');
+    if(!st || st.done) st = { block: OC.startBlock, ts: 0, done: false, mins: [] };
+    const mm = new Map(st.mins.map(r => [r[0], r.slice(1)]));
+    stat('Blockchain : connexion…'); oncSetInfo('Connexion à Ethereum…');
+    const t0 = await rpcCall('eth_call', [{ to: OC.pair, data: '0x0dfe1681' }, 'latest']);
+    if(!String(t0).toLowerCase().endsWith(OC.shib)) throw new Error('la paire Uniswap ne correspond pas à SHIB');
+    stat('Blockchain : cours ETH…'); const eth = await ethHours();
+    if(eth.size < 1000) throw new Error('cours ETH/USD de Binance indisponible');
+    let b = st.block, span = 2000, maxSpan = LS.get('ocMaxSpan', 100000), tsA = await blockTs(b), n = 0, prevR0 = null, t1 = Date.now();
+    const pct0 = Math.max(0, (tsA - 1596240000) / (OC.cutoff - 1596240000) * 100);
+    const save = async done => { st.block = b; st.ts = tsA; st.done = done; st.mins = [...mm].sort((x, y) => x[0] - y[0]).map(([k, v]) => [k, ...v]); await idbSet('onchain:SHIB', st); };
+    while(tsA < OC.cutoff){
+      const e = b + span - 1; let logs;
+      try{ logs = await rpcCall('eth_getLogs', [{ fromBlock: hex(b), toBlock: hex(e), address: OC.pair, topics: [OC.sync] }]); }
+      catch(err){ if(err.range && span > 5){ maxSpan = Math.max(5, Math.floor(span / 2)); LS.set('ocMaxSpan', maxSpan); span = maxSpan; continue; } throw err; }
+      const tsB = await blockTs(e);
+      for(const lg of logs){
+        const bn = parseInt(lg.blockNumber, 16), t = tsA + (tsB - tsA) * (bn - b) / Math.max(1, e - b);
+        if(t >= OC.cutoff) continue;
+        const d = lg.data.slice(2), r0 = BigInt('0x' + d.slice(0, 64)), r1 = BigInt('0x' + d.slice(64, 128));
+        if(r0 === 0n) continue;
+        const usd = Number(r1) / Number(r0) * ethAt(eth, t); if(!(usd > 0) || !isFinite(usd)) continue;
+        const v = prevR0 != null ? Math.abs(Number(r0 - prevR0)) / 1e18 : 0; prevR0 = r0;
+        const mi = Math.floor(t / 60), c = mm.get(mi);
+        if(c){ c[1] = Math.max(c[1], usd); c[2] = Math.min(c[2], usd); c[3] = usd; c[4] += v; } else mm.set(mi, [usd, usd, usd, usd, v]);
+      }
+      b = e + 1; tsA = tsB;
+      if(logs.length < 1500 && span < maxSpan) span = Math.min(maxSpan, span * 2);
+      else if(logs.length > 6000) span = Math.max(5, Math.floor(span / 2));
+      const pct = Math.min(100, Math.max(0, (tsA - 1596240000) / (OC.cutoff - 1596240000) * 100));
+      const el = (Date.now() - t1) / 1000, done = pct - pct0, eta = done > 0.5 ? Math.round(el * (100 - pct) / done / 60) : null;
+      stat(`Blockchain : ${pct.toFixed(0)} %` + (eta != null ? ` (~${eta} min)` : ''));
+      oncSetInfo(`Reconstruction : ${pct.toFixed(1)} % · ${new Date(tsA * 1000).toLocaleDateString('fr-FR')} · ${mm.size.toLocaleString('fr-FR')} minutes d'échanges`);
+      if(++n % 20 === 0) await save(false);
+    }
+    await save(true);
+    oncMap = mm; oncKeys = [...mm.keys()].sort((x, y) => x - y); oncDone = true;
+    stat(''); await oncLoad();
+    toast('Historique SHIB 2020-2021 reconstruit dans toutes les unités de temps', 6000, true);
+    Object.keys(snapCache).forEach(k => delete snapCache[k]);
+    if(src.legs.includes('SHIBUSDT')) load();
+  }catch(e){
+    stat('Blockchain : en pause');
+    oncSetInfo('⚠ ' + e.message + ' — ta progression est gardée. Réessaie plus tard ou colle une adresse RPC perso ci-dessous.');
+    $('#ocBtn').textContent = 'Reprendre la reconstruction';
+  }finally{ oncRun = false; $('#ocBtn').disabled = false; }
+}
+// Bougies de l'unité de temps demandée, à partir des minutes reconstruites (trous comblés par la dernière clôture)
+function oncBars(iv, lim){
+  const intra = IV[iv] < 86400, sh = intra ? shift() : 0, step = intra ? IV[iv] : 86400, out = [];
+  let cur = null;
+  for(const k of oncKeys){
+    const t = k * 60, bt = Math.floor(t / step) * step + sh;
+    if(bt >= lim) break;
+    const [o, h, l, c, v] = oncMap.get(k);
+    if(cur && cur.time === bt){ cur.high = Math.max(cur.high, h); cur.low = Math.min(cur.low, l); cur.close = c; cur.volume += v; continue; }
+    if(cur){ out.push(cur); for(let x = cur.time + step; x < bt; x += step) out.push({ time: x, open: cur.close, high: cur.close, low: cur.close, close: cur.close, volume: 0 }); }
+    cur = { time: bt, open: o, high: h, low: l, close: c, volume: v };
+  }
+  if(cur){ out.push(cur); for(let x = cur.time + step; x < lim; x += step) out.push({ time: x, open: cur.close, high: cur.close, low: cur.close, close: cur.close, volume: 0 }); }
+  return intra || iv === '1d' ? out : aggregate(out, iv, lim);
+}
+$('#ocRpc').value = LS.get('rpcUrl', '');
+$('#ocRpc').onchange = () => LS.set('rpcUrl', $('#ocRpc').value.trim());
+$('#ocBtn').onclick = () => buildOnchain($('#ocBtn').textContent.startsWith('Reconstruire à nouveau'));
+oncLoad().then(() => {
+  // Lancement automatique la première fois qu'on regarde SHIB (ou TOTAL/SHIB) en intraday
+  const auto = () => { if(!oncDone && !oncRun && src.legs.includes('SHIBUSDT') && IV[state.interval] < 86400 && !LS.get('ocAsked', false)){ LS.set('ocAsked', true); toast('Reconstruction de l\'historique SHIB 2020-2021 depuis la blockchain lancée (onglet Plus pour suivre)', 7000, true); buildOnchain(false); } };
+  auto(); setInterval(auto, 5000);
+  if(oncDone && src.legs.includes('SHIBUSDT')) load();
+});
+
+$('#panelBtn').onclick = () => document.body.classList.toggle('panel');
+$('#panelClose').onclick = () => document.body.classList.remove('panel');
+$('#wl').addEventListener('click', e => { if(e.target.closest('[data-s]') && !e.target.closest('[data-del]')) document.body.classList.remove('panel'); });
+$('#mtfBody').addEventListener('click', () => document.body.classList.remove('panel'));
+
+// =====================================================================
+// REPLAY
+// =====================================================================
+let replay = null, pickReplay = false;
+$('#rpBtn').onclick = () => {
+  if(replay) return exitReplay();
+  pickReplay = true; chartEl.classList.add('place');
+  toast('Clique sur la bougie de départ du replay', 4000);
+};
+function startReplay(i){
+  replay = { full: bars, idx: i, timer: null };
+  const r = chart.timeScale().getVisibleLogicalRange();
+  bars = replay.full.slice(0, i + 1);
+  applyAll();
+  const span = r ? r.to - r.from : 150;
+  chart.timeScale().setVisibleLogicalRange({ from: i - span * 0.75, to: i + span * 0.25 });
+  $('#rp').classList.add('on'); $('#rpBtn').classList.add('on'); rpInfo();
+}
+function rpInfo(){ const b = bars[bars.length - 1]; $('#rpDate').textContent = b ? new Date((b.time - shift()) * 1000).toLocaleString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric', hour: IV[state.interval] < 86400 ? '2-digit' : undefined, minute: IV[state.interval] < 86400 ? '2-digit' : undefined }) : ''; }
+function stepReplay(dir){
+  if(!replay) return;
+  if(dir > 0){
+    if(replay.idx >= replay.full.length - 1){ togglePlay(false); toast('Fin du replay : tu es revenu au présent'); return; }
+    replay.idx++; const b = replay.full[replay.idx]; bars.push(b); candle.update(tb(b), true); if(src.plain) vol.update(volPt(b)); refreshInd(false);
+  } else {
+    if(replay.idx <= 20) return;
+    replay.idx--; bars.pop(); const r = chart.timeScale().getVisibleLogicalRange(); applyAll(); if(r) chart.timeScale().setVisibleLogicalRange(r);
+  }
+  updateLegend(); rpInfo();
+}
+function togglePlay(force){
+  if(!replay) return;
+  const on = force === undefined ? !replay.timer : force;
+  clearInterval(replay.timer); replay.timer = null;
+  if(on) replay.timer = setInterval(() => stepReplay(1), +$('#rpSpeed').value);
+  $('#rpPlay').textContent = on ? '⏸' : '▶';
+}
+function exitReplay(silent){
+  if(!replay) return;
+  clearInterval(replay.timer);
+  bars = replay.full; replay = null;
+  $('#rp').classList.remove('on'); $('#rpBtn').classList.remove('on'); $('#rpPlay').textContent = '▶';
+  if(!silent){ applyAll(); chart.timeScale().setVisibleLogicalRange({ from: bars.length - 180, to: bars.length + 12 }); }
+}
+$('#rpFwd').onclick = () => stepReplay(1);
+$('#rpBack').onclick = () => stepReplay(-1);
+$('#rpPlay').onclick = () => togglePlay();
+$('#rpSpeed').onchange = () => { if(replay && replay.timer) togglePlay(true); };
+$('#rpExit').onclick = () => exitReplay();
+
+
+// =====================================================================
+// COPILOTE IA (Claude, appelé directement depuis ce fichier avec ta clé)
+// =====================================================================
+let ai = LS.get('ai', { key: '', model: 'claude-sonnet-5-5' });
+let conv = [], aiBusy = false;
+function aiShow(){
+  const ok = !!ai.key;
+  $('#aiSetup').style.display = ok ? 'none' : 'block';
+  $('#aiChat').style.display = ok ? 'flex' : 'none';
+  $('#aiModel').value = ai.model;
+  if(ok && !$('#aiMsgs').children.length) aiMsg('a', 'Je vois ton graphique, tes droites, tes trois indicateurs et toutes les unités de temps. Demande-moi une analyse, pose une question, ou donne un ordre : « trace… », « alerte-moi si… », « passe en 1J »…');
+}
+$('#aiSave').onclick = () => { const k = $('#aiKey').value.trim(); if(k) ai.key = k; ai.model = $('#aiModel').value; LS.set('ai', ai); $('#aiKey').value = ''; aiShow(); toast('Copilote prêt'); };
+$('#aiCfg').onclick = () => { $('#aiSetup').style.display = 'block'; $('#aiChat').style.display = 'none'; $('#aiKey').placeholder = ai.key ? 'clé enregistrée (laisser vide pour la garder)' : 'sk-ant-…'; };
+$('#aiReset').onclick = () => { conv = []; $('#aiMsgs').innerHTML = ''; aiShow(); };
+function md(t){
+  const esc = t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const lines = esc.split('\n'); let out = '', ul = false;
+  for(let l of lines){
+    l = l.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+    if(/^\s*[-•*]\s+/.test(l)){ if(!ul){ out += '<ul>'; ul = true; } out += '<li>' + l.replace(/^\s*[-•*]\s+/, '') + '</li>'; continue; }
+    if(ul){ out += '</ul>'; ul = false; }
+    if(/^#{1,4}\s/.test(l)) out += '<h4>' + l.replace(/^#{1,4}\s/, '') + '</h4>';
+    else if(l.trim()) out += l + '<br>';
+  }
+  return out + (ul ? '</ul>' : '');
+}
+function aiMsg(kind, text, html){
+  const d = document.createElement('div'); d.className = 'msg ' + kind;
+  if(html) d.innerHTML = html; else d.innerHTML = kind === 'a' ? md(text) : text.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  $('#aiMsgs').appendChild(d); $('#aiMsgs').scrollTop = 1e9; return d;
+}
+const iso = t => new Date(t * 1000).toISOString().slice(0, 16).replace('T', ' ') + 'Z';
+const nf = v => v == null || !isFinite(v) ? null : +(+v).toPrecision(6);
+const f1 = v => isFinite(v) ? v.toFixed(1) : '—';
+function lineValue(d, t){
+  const [p1, p2] = d.pts;
+  if(d.type === 'hline') return p1.p;
+  if(d.type === 'hray') return t >= p1.t ? p1.p : null;
+  if(!['trend', 'ext', 'ray'].includes(d.type) || !p2 || p2.t === p1.t) return null;
+  const f = (t - p1.t) / (p2.t - p1.t);
+  if(d.type === 'ray' && f < 0) return null;
+  return state.log && d.pane !== 'rsi' && d.pane !== 'srsi' && d.pane !== 'wt' ? Math.exp(Math.log(p1.p) + f * (Math.log(p2.p) - Math.log(p1.p))) : p1.p + f * (p2.p - p1.p);
+}
+const TNAME = { trend: 'segment de tendance', ext: 'droite étendue (infinie des deux côtés)', ray: 'rayon (prolongé vers la droite)', hline: 'ligne horizontale', hray: 'rayon horizontal', vline: 'ligne verticale', rect: 'rectangle', fib: 'retracement de Fibonacci', measure: 'mesure', bars: 'motif de barres' };
+async function buildContext(){
+  const n = bars.length, sh = shift(), L = [], now = replay ? bars[n-1].time - sh + IV[state.interval] : Date.now() / 1000, last = bars[n-1].close;
+  L.push(`Heure actuelle : ${iso(Date.now() / 1000)} (UTC). L'utilisateur est à Paris (UTC+1).`);
+  L.push(`Graphique : ${src.label} (${src.id}), unité de temps affichée ${state.interval}, échelle ${state.log ? 'logarithmique' : 'linéaire'}.` + (replay ? ` MODE REPLAY : le graphique est arrêté au ${iso(bars[n-1].time - sh)} ; l'utilisateur s'entraîne, ne révèle rien de la suite.` : ''));
+  if(src.id.startsWith('TOTAL')) L.push(`Note : TOTAL est reconstitué (10 plus grosses cryptos + stablecoins, calé sur la capitalisation totale actuelle) ; plus approximatif loin dans le passé.`);
+  L.push(`Dernier prix : ${nf(last)}`);
+  L.push(`\n## Bougies ${state.interval} — 80 dernières (heure d'ouverture UTC) : date | ouverture | haut | bas | clôture`);
+  for(const b of bars.slice(-80)) L.push(`${iso(b.time - sh)} | ${nf(b.open)} | ${nf(b.high)} | ${nf(b.low)} | ${nf(b.close)}`);
+  L.push(`\n## Indicateurs ${state.interval} — 30 dernières bougies : date | RSI14 | MA14 du RSI | StochRSI K | StochRSI D | WT1 | WT2`);
+  for(let i = Math.max(0, n - 30); i < n; i++) L.push(`${iso(bars[i].time - sh)} | ${f1(I.rsi[i])} | ${f1(I.rsima[i])} | ${f1(I.k[i])} | ${f1(I.d[i])} | ${f1(I.wt1[i])} | ${f1(I.wt2[i])}`);
+  const cr = []; for(let i = n - 1; i > 1 && cr.length < 6; i--){ if(xUp(I.wt1, I.wt2, i)) cr.push(`${iso(bars[i].time - sh)} haussier (point vert) à ${f1(I.wt2[i])}`); else if(xDn(I.wt1, I.wt2, i)) cr.push(`${iso(bars[i].time - sh)} baissier (point rouge) à ${f1(I.wt2[i])}`); }
+  L.push(`\n## Derniers croisements WT ${state.interval} (du plus récent au plus ancien)\n` + (cr.join('\n') || 'aucun'));
+  const dv = (I.divs || []).slice(-5).map(d => `${d.type === 'bull' ? 'haussière' : 'baissière'} entre ${iso(bars[d.i1].time - sh)} et ${iso(bars[d.i2].time - sh)}`);
+  L.push(`\n## Divergences RSI régulières détectées (${state.interval}, pivots 5/5)\n` + (dv.join('\n') || 'aucune récente'));
+  L.push(`\n## Tracés de l'utilisateur sur ${src.id} (ils sont communs à toutes les unités de temps)`);
+  if(!drawings.length) L.push('aucun');
+  for(const d of drawings){
+    const pts = d.pts.map(p => `(${iso(p.t)} ; ${nf(p.p)})`).join(' → ');
+    let extra = '';
+    const v = lineValue(d, now);
+    if(v != null && (d.pane || 'main') === 'main') extra = ` · valeur actuelle de la droite ${nf(v)} · prix ${last >= v ? 'AU-DESSUS' : 'EN DESSOUS'} (${((last / v - 1) * 100).toFixed(2)} %)`;
+    if(d.type === 'trend' && d.pts[1]) extra += now > Math.max(d.pts[0].t, d.pts[1].t) ? ' · le segment s\'arrête avant aujourd\'hui (prolongement théorique donné ci-dessus)' : '';
+    if(d.type === 'bars' && d.pat) extra = ` · ${d.pat.length} bougies de ${d.dt / 3600} h, projetées à partir de ${iso(d.pts[0].t)}`;
+    L.push(`- id ${d.id} · ${TNAME[d.type] || d.type} · panneau ${d.pane || 'main'} · points ${pts}${extra}`);
+  }
+  const rows = await Promise.all(MTF.map(iv => snapshot(src.id, iv).then(s => [iv, s]).catch(() => [iv, null])));
+  L.push(`\n## Multi-UT (bougie en cours) : UT | RSI | MA RSI | K | D | WT1 | WT2 | dernier croisement WT | divergence récente`);
+  for(const [iv, sn] of rows){
+    if(!sn || sn.bars.length < 30){ L.push(`${iv} | indisponible`); continue; }
+    const o = sn.ind, m = sn.bars.length - 1; let x = m; while(x > 1 && Math.sign(o.wt1[x] - o.wt2[x]) === Math.sign(o.wt1[x-1] - o.wt2[x-1])) x--;
+    const dvr = o.divs.filter(v => v.i2 >= m - 20).pop();
+    L.push(`${iv} | ${f1(o.rsi[m])} | ${f1(o.rsima[m])} | ${f1(o.k[m])} | ${f1(o.d[m])} | ${f1(o.wt1[m])} | ${f1(o.wt2[m])} | ${o.wt1[m] > o.wt2[m] ? 'haussier' : 'baissier'} il y a ${m - x + 1} bougies | ${dvr ? (dvr.type === 'bull' ? 'haussière' : 'baissière') : '—'}`);
+  }
+  const al = alerts.filter(a => a.active && a.sym === src.id).map(a => '- ' + alertDesc(a));
+  L.push(`\n## Alertes actives sur ${src.id}\n` + (al.join('\n') || 'aucune'));
+  return L.join('\n');
+}
+function shotB64(){
+  const s = chart.takeScreenshot(), sc = Math.min(1, 1400 / s.width), c = document.createElement('canvas');
+  c.width = Math.round(s.width * sc); c.height = Math.round(s.height * sc);
+  const x = c.getContext('2d'); x.drawImage(s, 0, 0, c.width, c.height); x.drawImage(cv, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.85).split(',')[1];
+}
+const SYS = `Tu es le copilote d'analyse technique intégré au logiciel de graphiques personnel de l'utilisateur, un trader particulier qui suit surtout SHIB/USD et le ratio TOTAL/SHIBUSD.
+Sa méthode : des droites (tendances, supports et résistances horizontaux, cassures et retests), le RSI 14 avec sa moyenne 14, le Stoch RSI 3 3 14 14, et le WaveTrend LazyBear WT_CROSS_LB 10 21 (niveaux ±53 et ±60, points de croisement vert/rouge), lus en confluence sur plusieurs unités de temps.
+
+Règles :
+- Réponds en français, de façon directe et concise, sans flatterie. Va à l'essentiel.
+- Appuie-toi uniquement sur les données fournies (contexte, image, résultats d'outils). Si une info manque, dis-le.
+- Écris les prix SHIB en entier avec la virgule française (ex. 0,00001234). Pour TOTAL/SHIBUSD, utilise le suffixe T (milliers de milliards). Donne les dates en heure de Paris.
+- Pas de prédiction présentée comme certaine, pas de « achète / vends ». Tu décris l'état, des scénarios conditionnels et leurs niveaux d'invalidation. L'utilisateur décide.
+- Pour une analyse complète, structure : 1) Situation en une phrase, 2) Droites (respectée, cassée, retest en cours, niveaux clés), 3) Indicateurs par UT et confluence, 4) Divergences éventuelles, 5) Scénarios haussier et baissier avec niveaux d'invalidation, 6) Ce qui ferait changer la lecture. 15 à 25 lignes maximum.
+- Pour une action (tracer, alerter, changer d'unité de temps, d'actif, d'échelle, afficher/masquer un indicateur), utilise les outils. Pour relier des creux ou des sommets, appelle d'abord find_pivots, puis draw en passant l'ancre (anchor) de chaque pivot pour que le point soit calé sur la minute exacte de la mèche. Confirme ensuite en une phrase ce que tu as fait.
+- Les tracés sont communs à toutes les unités de temps : un tracé fait en 1J reste visible en 4h.`;
+const AI_TOOLS = [
+  { name: 'set_view', description: "Change l'affichage : actif (ex. SHIBUSDT, TOTAL/SHIBUSD, BTCUSDT), unité de temps, échelle log, indicateurs visibles. Recharge le graphique si l'actif ou l'UT change.",
+    input_schema: { type: 'object', properties: { symbol: { type: 'string' }, interval: { type: 'string', enum: IVS.map(x => x[0]) }, log: { type: 'boolean' }, indicators: { type: 'object', properties: { wt: { type: 'boolean' }, rsi: { type: 'boolean' }, srsi: { type: 'boolean' } } } } } },
+  { name: 'find_pivots', description: "Trouve les derniers creux (low) ou sommets (high) significatifs de l'actif affiché dans une unité de temps donnée. Renvoie pour chacun le prix, la date et une ancre à passer à draw.",
+    input_schema: { type: 'object', properties: { interval: { type: 'string', enum: IVS.map(x => x[0]) }, kind: { type: 'string', enum: ['low', 'high'] }, count: { type: 'integer', description: 'nombre de pivots, défaut 6' }, strength: { type: 'integer', description: 'bougies de chaque côté pour valider un pivot, défaut 5 (plus grand = pivots plus majeurs)' } }, required: ['interval', 'kind'] } },
+  { name: 'get_bars', description: "Renvoie les dernières bougies OHLC de l'actif affiché dans une unité de temps donnée (max 300).",
+    input_schema: { type: 'object', properties: { interval: { type: 'string', enum: IVS.map(x => x[0]) }, count: { type: 'integer' } }, required: ['interval'] } },
+  { name: 'draw', description: "Trace sur le graphique des prix. trend = segment, ext = droite infinie, ray = rayon vers la droite, hline = horizontale, hray = rayon horizontal, vline = verticale, rect, fib. 1 point pour hline/hray/vline, 2 sinon.",
+    input_schema: { type: 'object', properties: { type: { type: 'string', enum: ['trend', 'ext', 'ray', 'hline', 'hray', 'vline', 'rect', 'fib'] },
+      points: { type: 'array', items: { type: 'object', properties: { time: { type: 'string', description: 'date ISO UTC, ex. 2026-11-07T14:00Z' }, price: { type: 'number' }, anchor: { type: 'object', description: "ancre renvoyée par find_pivots (optionnelle)", properties: { kind: { type: 'string' }, bar_start: { type: 'number' }, bar_seconds: { type: 'number' } } } }, required: ['price'] } },
+      color: { type: 'string', description: 'couleur hex, ex. #ff9800' }, dashed: { type: 'boolean' }, width: { type: 'integer' } }, required: ['type', 'points'] } },
+  { name: 'delete_drawing', description: "Supprime un tracé par son id.", input_schema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] } },
+  { name: 'create_alert', description: "Crée une alerte sur l'actif affiché. type price : niveau (op cross/above/below). type drawing : prix qui croise un tracé (drawing_id). type indicator : signal à la clôture d'une bougie dans une UT (condition parmi : " + Object.entries(COND).map(([k, c]) => k + ' = ' + c.label).join(' ; ') + ').',
+    input_schema: { type: 'object', properties: { type: { type: 'string', enum: ['price', 'drawing', 'indicator'] }, op: { type: 'string', enum: ['cross', 'above', 'below'] }, level: { type: 'number' }, drawing_id: { type: 'string' }, condition: { type: 'string', enum: Object.keys(COND) }, interval: { type: 'string', enum: IVS.map(x => x[0]) }, once: { type: 'boolean' } }, required: ['type'] } },
+];
+async function barsFor(iv){
+  if(iv === state.interval && !replay) return { bs: bars, sh: shift() };
+  const s2 = await snapshot(src.id, iv); return { bs: s2.bars, sh: s2.sh };
+}
+const AI_IMPL = {
+  async set_view({ symbol, interval, log, indicators }){
+    if(indicators){ for(const k of ['wt', 'rsi', 'srsi']) if(k in indicators) state.ind[k] = !!indicators[k]; maxi = null; LS.set('ind2', state.ind); buildPanes(); }
+    if(typeof log === 'boolean' && log !== state.log){ state.log = log; LS.set('log2', log); applyLog(); }
+    const ns = symbol && makeSource(symbol).id !== src.id, ni = interval && IV[interval] && interval !== state.interval;
+    if(ns) state.symbol = symbol; if(ni) state.interval = interval;
+    if(ns || ni) await load();
+    return { ok: true, symbol: src.id, interval: state.interval, log: state.log };
+  },
+  async find_pivots({ interval, kind, count = 6, strength = 5 }){
+    const { bs, sh } = await barsFor(interval), P = Math.max(2, Math.min(20, strength)), out = [];
+    for(let i = bs.length - 1 - P; i >= P && out.length < count; i--){
+      let ok = true;
+      for(let k = 1; k <= P && ok; k++){
+        if(kind === 'low' ? (bs[i-k].low < bs[i].low || bs[i+k].low <= bs[i].low) : (bs[i-k].high > bs[i].high || bs[i+k].high >= bs[i].high)) ok = false;
+      }
+      if(ok){ const st = bs[i].time - sh, dur = bs[i+1] ? bs[i+1].time - bs[i].time : IV[interval]; out.push({ date_utc: iso(st), price: kind === 'low' ? bs[i].low : bs[i].high, anchor: { kind, bar_start: st, bar_seconds: dur } }); }
+    }
+    return { interval, kind, pivots_du_plus_recent_au_plus_ancien: out };
+  },
+  async get_bars({ interval, count = 100 }){
+    const { bs, sh } = await barsFor(interval);
+    return { interval, bars: bs.slice(-Math.min(300, count)).map(b => [iso(b.time - sh), nf(b.open), nf(b.high), nf(b.low), nf(b.close)]) };
+  },
+  async draw({ type, points, color, dashed, width }){
+    if(!NPTS[type]) throw new Error('type inconnu');
+    if(!points || points.length < NPTS[type]) throw new Error(`il faut ${NPTS[type]} point(s)`);
+    const pts = points.slice(0, NPTS[type]).map(p => {
+      const a = p.anchor;
+      const t = a && a.bar_start ? a.bar_start + (a.bar_seconds || IV[state.interval]) / 2 : p.time ? Date.parse(p.time.replace(/Z?$/, 'Z').replace('ZZ', 'Z')) / 1000 : Date.now() / 1000;
+      const o = { t, p: +p.price };
+      if(a && (a.kind === 'low' || a.kind === 'high') && a.bar_start){ o.k = a.kind; o.bt = a.bar_start; o.bd = a.bar_seconds || IV[state.interval]; }
+      return o;
+    });
+    if(pts.some(p => !isFinite(p.t) || !isFinite(p.p) || p.p <= 0)) throw new Error('point invalide');
+    pushHist();
+    const d = { id: uid(), v: 2, type, pane: 'main', color: /^#[0-9a-f]{6}$/i.test(color || '') ? color : style.color, w: width || style.w, dash: !!dashed, pts };
+    drawings.push(d); save(); refineAll(d);
+    return { ok: true, id: d.id };
+  },
+  async delete_drawing({ id }){
+    const before = drawings.length; pushHist(); drawings = drawings.filter(d => d.id !== id); save();
+    return { ok: drawings.length < before };
+  },
+  async create_alert({ type, op = 'cross', level, drawing_id, condition, interval, once = true }){
+    if(type === 'price'){ if(!(level > 0)) throw new Error('niveau manquant'); addAlert({ kind: 'price', sym: src.id, op, level, once }); }
+    else if(type === 'drawing'){ if(!drawings.find(d => d.id === drawing_id)) throw new Error('tracé introuvable'); addAlert({ kind: 'draw', sym: src.id, drawId: drawing_id, op: 'cross', log: state.log, once }); }
+    else { if(!COND[condition]) throw new Error('condition inconnue'); addAlert({ kind: 'ind', sym: src.id, iv: IV[interval] ? interval : state.interval, cond: condition, once }); }
+    return { ok: true };
+  },
+};
+const ACTION_LBL = { set_view: 'Affichage modifié', find_pivots: 'Recherche des pivots', get_bars: 'Lecture des bougies', draw: 'Tracé ajouté', delete_drawing: 'Tracé supprimé', create_alert: 'Alerte créée' };
+async function callClaude(messages){
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-api-key': ai.key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+    body: JSON.stringify({ model: ai.model, max_tokens: 8000, system: SYS, tools: AI_TOOLS, messages }),
+  });
+  let j = null; try{ j = await r.json(); }catch(e){}
+  if(!r.ok){
+    const m = (j && j.error && j.error.message) || ('HTTP ' + r.status);
+    throw new Error(r.status === 401 ? 'Clé API refusée : vérifie-la dans ⚙.' : r.status === 429 ? 'Limite de requêtes atteinte, réessaie dans une minute.' : r.status === 400 && /credit/i.test(m) ? 'Crédit API épuisé : recharge sur console.anthropic.com.' : m);
+  }
+  return j;
+}
+async function aiAsk(question, withImage){
+  if(aiBusy || !question.trim()) return;
+  if(!ai.key){ aiShow(); return; }
+  if(!bars.length){ toast('Graphique pas encore chargé'); return; }
+  aiBusy = true; $('#aiAnalyze').disabled = true;
+  aiMsg('u', question);
+  const wait = aiMsg('a', '', '<span class="dots">Je regarde</span>');
+  try{
+    const ctx = await buildContext();
+    const content = [];
+    if(withImage) content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: shotB64() } });
+    content.push({ type: 'text', text: `<contexte_du_graphique>\n${ctx}\n</contexte_du_graphique>\n\n${question}` });
+    conv.push({ role: 'user', content, q: question });
+    const cur = conv.length - 1;
+    for(let step = 0; step < 10; step++){
+      const payload = conv.map((m, i) => m.q && i !== cur ? { role: 'user', content: m.q } : { role: m.role, content: m.content });
+      const res = await callClaude(payload);
+      conv.push({ role: 'assistant', content: res.content });
+      const text = res.content.filter(b => b.type === 'text').map(b => b.text).join('\n').trim();
+      const uses = res.content.filter(b => b.type === 'tool_use');
+      if(text){ if(wait.isConnected && !uses.length) wait.innerHTML = md(text); else { if(wait.isConnected) wait.remove(); aiMsg('a', text); } }
+      if(res.stop_reason !== 'tool_use' || !uses.length) break;
+      const results = [];
+      for(const u of uses){
+        let out, ok = true;
+        try{ out = await AI_IMPL[u.name](u.input || {}); }catch(e){ out = { error: e.message }; ok = false; }
+        aiMsg('t', (ok ? '⚙ ' : '⚠ ') + (ACTION_LBL[u.name] || u.name) + (ok ? '' : ' : ' + out.error));
+        results.push({ type: 'tool_result', tool_use_id: u.id, content: JSON.stringify(out), is_error: !ok });
+      }
+      conv.push({ role: 'user', content: results });
+      if(!wait.isConnected){ /* nouvelle bulle d'attente pour la suite */ }
+    }
+    if(wait.isConnected && wait.querySelector('.dots')) wait.remove();
+  }catch(e){
+    if(wait.isConnected) wait.remove();
+    aiMsg('e', e.message);
+    // retire le tour incomplet pour pouvoir réessayer proprement
+    while(conv.length && !(conv[conv.length - 1].role === 'assistant' && !conv[conv.length - 1].content.some(b => b.type === 'tool_use'))) conv.pop();
+  }finally{ aiBusy = false; $('#aiAnalyze').disabled = false; }
+}
+$('#aiForm').addEventListener('submit', e => { e.preventDefault(); const q = $('#aiIn').value; $('#aiIn').value = ''; aiAsk(q, /regarde|vois|image|graphique|analyse/i.test(q)); });
+$('#aiIn').addEventListener('keydown', e => { if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); $('#aiForm').requestSubmit(); } });
+$('#aiAnalyze').onclick = () => aiAsk('Fais l\'analyse complète du graphique selon ma méthode.', true);
+$('#aiChips').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if(b) aiAsk(b.dataset.q, false); });
+
+applyLog();
+renderTools();
+renderAlerts();
+buildPanes();
+requestAnimationFrame(frame);
+load();
+refreshTick();
+})();
+</script>
+</body>
+</html>
